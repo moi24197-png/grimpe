@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carnet de grimpe</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'">
+<meta name="theme-color" content="#1e2a30">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+/* VOICE: carnet de terrain, net, utilisable d'une main au pied de la voie
+   IDEA: le carnet de croix du grimpeur, croisé avec une fiche topo
+   PICTURE: la saisie elle-même : gros boutons de résultat, chrono, liste par secteur
+   COLOUR and TYPE: blanc craie, roche sombre, corde orange ; Barlow Condensed + Barlow
+   LAYOUT: une colonne, onglets fixes en bas */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11161a);--ink:light-dark(#14181b,#eef1f2);--mut:light-dark(#5b656b,#9aa6ad);--line:light-dark(#e2e6e9,#29323797);--card:light-dark(#f3f5f6,#192024);--rock:light-dark(#1e2a30,#0a0e11);--acc:#ff6a1a;--r0:#9aa3a8;--r1:#efb02f;--r2:#ff6a1a;--r3:#dc3a12;--r4:#9c1f0c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--rock);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 27px/1.05 'Barlow Condensed',sans-serif;margin:0}
+h2{font:700 23px/1.1 'Barlow Condensed',sans-serif;margin:0 0 12px}
+h3{font:600 18px/1.2 'Barlow Condensed',sans-serif;margin:16px 0 6px;color:var(--mut)}
+#st{font-size:13px;opacity:.85;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:16px max(4vw,16px)}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;cursor:pointer}
+.big{width:100%;min-height:58px;font:700 22px 'Barlow Condensed',sans-serif;background:var(--acc);border:0;color:#fff;margin-top:14px}
+.ghost{background:none;border:0;color:var(--mut);text-decoration:underline;padding:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip{border-radius:999px;padding:6px 14px;display:inline-flex;align-items:center;gap:8px}.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid #0003;display:inline-block}
+.res{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.res button{min-height:66px;padding:6px 2px;font-size:clamp(11px,3vw,15px);line-height:1.15;color:#fff;border:0}
+.res button.on{outline:3px solid var(--ink);outline-offset:2px}
+.timer{font:700 clamp(48px,16vw,76px)/1 'Barlow Condensed',sans-serif;text-align:center;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.climb{border:2px solid var(--acc)}
+.cname{text-align:center;font-weight:600}.hint{text-align:center;font-size:14px;color:var(--mut)}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-bottom:1px solid var(--line)}
+.vrow{width:100%;display:grid;grid-template-columns:3.4em minmax(0,1fr) auto 4.6em;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:10px 2px;font-weight:500;border-radius:0}
+.cot{font-weight:700;font-variant-numeric:tabular-nums}
+.vrow .badge{justify-self:end}.badge{font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.dur{font-size:13px;color:var(--mut);white-space:nowrap;text-align:right}
+.edit{padding:4px 0 14px}
+.srow{width:100%;display:flex;justify-content:space-between;gap:12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;border-radius:0;padding:12px 2px;font-weight:500}
+.srow small{display:block;color:var(--mut);font-weight:400}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:14px;padding:12px 14px}.kpi b{display:block;font:700 clamp(30px,9vw,40px)/1.05 'Barlow Condensed',sans-serif}.kpi span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.pyr{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2em;gap:6px 8px;align-items:center;font-size:14px}
+.bar{display:flex;height:20px;border-radius:4px;overflow:hidden;background:var(--line)}.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:10px}.legend span{display:inline-flex;gap:6px;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--rock);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav a{color:#cfd6da;text-decoration:none;text-align:center;padding:14px 4px;font:600 17px 'Barlow Condensed',sans-serif;min-height:56px}
+nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
+.mask{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px;z-index:9}
+.mask .card{max-width:420px;width:100%}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.danger{color:#c62a12}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut);cursor:pointer}.drop.over{border-color:var(--acc);color:var(--ink)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.tk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}.tk div{background:var(--bg);border-radius:10px;padding:8px}.tk b{display:block;font:700 22px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap}.tk span{font-size:12px;color:var(--mut)}
+@media(max-width:420px){.tk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig.sm{min-height:200px}
+.tp{position:relative;max-width:560px;margin:0 auto}.tp img{display:block;width:100%;border-radius:6px;background:var(--line);min-height:120px}.tp svg{position:absolute;inset:0;width:100%;height:100%}
+.plab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;max-width:560px;margin:14px auto 4px;font-weight:600}
+.cv{display:block;width:100%;touch-action:none;border-radius:8px;background:#000;margin-top:8px}
+.on2{background:var(--ink)!important;color:var(--bg)!important}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style></head><body>
+<header><h1>Carnet de grimpe</h1><span id="st">Chargement…</span></header>
+<main id="app"></main>
+<nav id="nav"><a href="#seance" data-v="seance">Séance</a><a href="#historique" data-v="historique">Historique</a><a href="#progres" data-v="progres">Progrès</a><a href="#salle" data-v="salle">Ma salle</a></nav>
+<div id="toast"></div>
+<script>
+{
+const K='grimpe.v1',DAY=864e5;
+const G=[];for(let n=3;n<=9;n++)for(const l of'abc')for(const p of['','+'])G.push(n+l+p);
+const gv=g=>G.indexOf(g)+1, gl=x=>G[Math.max(0,Math.min(G.length-1,Math.round(x)-1))];
+const RES=[{k:'pt',l:'Pas topé',b:-4,c:'var(--r0)'},{k:'tp',l:'Topé',b:-2,c:'var(--r1)'},{k:'en',l:'Enchaîné',b:0,c:'var(--r2)'},{k:'fl',l:'Flash',b:1,c:'var(--r3)'},{k:'av',l:'À vue',b:2,c:'var(--r4)'}];
+const R=k=>RES.find(r=>r.k===k)||RES[0], OK=k=>['en','fl','av'].includes(k);
+const COUL=[['Jaune','#f5d20b'],['Vert','#2fa84f'],['Bleu','#1f6fe0'],['Rouge','#e0262b'],['Noir','#151515'],['Blanc','#ffffff'],['Orange','#ff7f11'],['Violet','#7b3fe4'],['Rose','#ff5fa8'],['Gris','#8d969b']];
+const hexOf=c=>(COUL.find(x=>x[0]===c)||[0,'transparent'])[1];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const $=id=>document.getElementById(id);
+
+let S={sessions:{},cfg:{salle:'',murs:[],upd:0},del:[]};
+for(const m of S.cfg.murs){if(m.num==null){m.num=String(m.nom||'').replace(/^Mur\s*/i,'');delete m.nom}if(m.secteur==null)m.secteur=''}
+const V=['seance','historique','progres','salle'];
+let edS=null;
+let ui={topo:null,view:V.includes(location.hash.slice(1))?location.hash.slice(1):'seance',sel:null,edit:null,newType:'salle',newLieu:null,draft:{mur:null,secteur:'',sous:'',murNum:'',nom:'',couleur:'',cot:'5c'},filt:'tout',confirm:null,copyTxt:null};
+
+/* ---------- stockage : sur le téléphone (IndexedDB) ---------- */
+const IDB={d:null,open(){return new Promise(r=>{try{const q=indexedDB.open('grimpe',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.d=q.result;r()};q.onerror=()=>r()}catch(e){r()}})},
+  get(k){return new Promise(r=>{if(!this.d)return r(null);try{const t=this.d.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>r(t.result??null);t.onerror=()=>r(null)}catch(e){r(null)}})},
+  set(k,v){return new Promise(r=>{if(!this.d)return r(false);try{const tx=this.d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>r(true);tx.onerror=()=>r(false)}catch(e){r(false)}})},
+  del(k){return new Promise(r=>{if(!this.d)return r();try{const tx=this.d.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.oncomplete=()=>r();tx.onerror=()=>r()}catch(e){r()}})},
+  keys(){return new Promise(r=>{if(!this.d)return r([]);try{const t=this.d.transaction('kv').objectStore('kv').getAllKeys();t.onsuccess=()=>r(t.result||[]);t.onerror=()=>r([])}catch(e){r([])}})}};
+let svT=null;
+function setSt(k){$('st').textContent={ok:'Enregistré sur ce téléphone',err:'Enregistrement impossible',mem:'Non enregistré (navigation privée ?)'}[k]||''}
+function saveLocal(){clearTimeout(svT);svT=setTimeout(async()=>{setSt(await IDB.set('S',S)?'ok':(IDB.d?'err':'mem'))},300)}
+function queue(){}
+function saveS(s){s.upd=Date.now();S.sessions[s.id]=s;saveLocal()}
+function saveCfg(){S.cfg.upd=Date.now();saveLocal()}
+
+/* ---------- calculs ---------- */
+const sessions=()=>Object.values(S.sessions).sort((a,b)=>b.date.localeCompare(a.date));
+const murs=()=>S.cfg.murs.slice().sort((a,b)=>(a.secteur||'').localeCompare(b.secteur||'','fr')||String(a.num).localeCompare(String(b.num),'fr',{numeric:true}));
+function secOf(s,d){if(s.type==='salle'){const m=S.cfg.murs.find(m=>m.id===d.mur);if(m)return{secteur:m.secteur||'',sous:'Mur '+m.num};return{secteur:d.secteur.trim(),sous:d.murNum.trim()?'Mur '+d.murNum.trim():''}}return{secteur:d.secteur.trim(),sous:d.sous.trim()}}
+const cur=()=>sessions().find(s=>!s.fin);
+const fmtD=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const fmtT=ms=>{const m=Math.floor(ms/6e4),s=Math.floor(ms/1e3)%60;return m+' min '+String(s).padStart(2,'0')};
+const fmtH=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+'\u00a0h\u00a0'+String(m%60).padStart(2,'0'):m+'\u00a0min'};
+const score=v=>gv(v.cot)?gv(v.cot)+R(v.res).b:null;
+function allV(f){const o=[];for(const s of sessions()){if(f&&f!=='tout'&&s.type!==f)continue;for(const v of s.voies)o.push({...v,t:v.t1||Date.parse(s.date),type:s.type,lieu:s.lieu})}return o}
+function idx(at,vs){const w=vs.filter(v=>v.t<=at&&v.t>at-30*DAY).map(score).filter(x=>x!==null).sort((a,b)=>b-a).slice(0,5);return w.length?w.reduce((a,b)=>a+b,0)/w.length:null}
+function groups(s){const m=new Map();for(const v of s.voies){const k=[v.secteur,v.sous].filter(Boolean).join(' › ')||(s.type==='salle'?'Salle':'Sans secteur');if(!m.has(k))m.set(k,[]);m.get(k).push(v)}return[...m]}
+function strava(s){const o=[];if(s.notes)o.push(s.notes,'');
+  for(const[sec,vs]of groups(s)){o.push(/^Mur /.test(sec)||sec==='Salle'?sec:'Secteur : '+sec);
+    for(const v of vs){const ex=[];if(v.res==='fl')ex.push('flash');if(v.res==='av')ex.push('à vue');if(v.res==='tp')ex.push('topé mais pas enchaîné');if(v.res==='pt')ex.push('pas topé');if(v.note)ex.push(v.note);
+      o.push(`${v.nom||'?'} - ${(v.cot||'?').toUpperCase()} ${OK(v.res)?'✅':'❎'}${ex.length?' ('+ex.join(', ')+')':''}`)}o.push('')}
+  return o.join('\n').trim()}
+function tries(lieu,nom,excl){if(!nom)return[];return allV().filter(v=>v.id!==excl&&(v.lieu||'').toLowerCase()===(lieu||'').toLowerCase()&&(v.nom||'').toLowerCase()===nom.toLowerCase())}
+
+
+/* ---------- trace GPX ---------- */
+function parseGpx(text){const x=new DOMParser().parseFromString(text,'application/xml');
+  const P=[...x.getElementsByTagName('trkpt')].map(p=>{const h=p.getElementsByTagNameNS('*','hr')[0],t=p.getElementsByTagName('time')[0];return{la:+p.getAttribute('lat'),lo:+p.getAttribute('lon'),t:t?Date.parse(t.textContent):NaN,h:h?+h.textContent:0}}).filter(p=>!isNaN(p.t)).sort((a,b)=>a.t-b.t);
+  if(P.length<10)throw new Error('trace vide');
+  const t0=P[0].t,t1=P[P.length-1].t,H=P.filter(p=>p.h>0);
+  const tr={start:t0,end:t1,hrAvg:null,hrMax:null,effortMin:0,thr:null,efforts:[],hr:[],pts:[]};
+  let last=-1e9;for(const p of P)if(p.t-last>=20000&&p.la){tr.pts.push([+p.la.toFixed(6),+p.lo.toFixed(6)]);last=p.t}
+  if(H.length>30){
+    tr.hrAvg=Math.round(H.reduce((a,p)=>a+p.h,0)/H.length);tr.hrMax=Math.max(...H.map(p=>p.h));
+    const sm=[];let j=0,sum=0;for(let i=0;i<H.length;i++){sum+=H[i].h;while(H[i].t-H[j].t>30000){sum-=H[j].h;j++}sm.push(sum/(i-j+1))}
+    const so=sm.slice().sort((a,b)=>a-b),base=so[Math.floor(so.length*.2)];const thr=Math.min(base+20,tr.hrMax-8);tr.thr=Math.round(thr);
+    let cur=null;for(let i=0;i<H.length;i++){const on=sm[i]>=thr;
+      if(on){if(cur&&H[i].t-cur.t1<=60000){cur.t1=H[i].t;cur.max=Math.max(cur.max,H[i].h);cur.s+=H[i].h;cur.n++}else{if(cur)tr.efforts.push(cur);cur={t0:H[i].t,t1:H[i].t,max:H[i].h,s:H[i].h,n:1}}}}
+    if(cur)tr.efforts.push(cur);
+    tr.efforts=tr.efforts.filter(e=>e.t1-e.t0>=60000).map(e=>({t0:e.t0,t1:e.t1,max:e.max,avg:Math.round(e.s/e.n)}));
+    tr.effortMin=Math.round(tr.efforts.reduce((a,e)=>a+e.t1-e.t0,0)/6e4);
+    last=-1e9;for(const p of H)if(p.t-last>=15000){tr.hr.push([Math.round((p.t-t0)/1e3),p.h]);last=p.t}}
+  return tr}
+function effMap(s){const m={},E=(s.trace&&s.trace.efforts)||[],V=s.voies;if(!E.length||!V.length)return m;
+  const T=s.trace;if(V.every((v,i)=>v.tS&&v.tS>=T.start&&v.tS<=T.end+18e5&&(!i||v.tS-V[i-1].tS>=12e4))){const used=new Set();
+    V.forEach((v,i)=>{let b=-1,bd=1e18;E.forEach((e,j)=>{const dt=v.tS-e.t1;if(!used.has(j)&&dt>=-12e4&&dt<bd){bd=dt;b=j}});if(b>=0&&bd<27e5){used.add(b);m[v.id]={...E[b],k:i+1}}});return m}
+  let sel=E;if(E.length>V.length)sel=E.map((e,i)=>({e,i,w:(e.t1-e.t0)*(e.max-(s.trace.thr||0))})).sort((a,b)=>b.w-a.w).slice(0,V.length).sort((a,b)=>a.i-b.i).map(x=>x.e);
+  V.forEach((v,i)=>{if(sel[i])m[v.id]={...sel[i],k:i+1}});return m}
+const stravaId=v=>{const m=String(v||'').match(/activities\/(\d+)/)||String(v||'').trim().match(/^(\d{6,})$/);return m?m[1]:''};
+function traceCard(s){const sid=/^\d+$/.test(String(s.strava||''))?String(s.strava):'';
+  const link=`<label for="s_strava">Lien de l'activité Strava</label><input id="s_strava" inputmode="url" value="${sid?'https://www.strava.com/activities/'+sid:''}" placeholder="Colle le lien de l'activité">`;
+  if(!s.trace)return`<section class="card"><h2>Trace de la montre</h2><label class="drop" id="drop"><input type="file" id="gpxin" accept=".gpx,application/gpx+xml,application/xml,text/xml">Dépose ici le fichier GPX de l'activité<br>ou touche pour le choisir</label>
+    <p class="small">${sid?`<a href="https://www.strava.com/activities/${sid}/export_gpx" target="_blank" rel="noopener">Télécharger le GPX de cette activité ↗</a> (sur ordinateur), puis dépose-le ci-dessus.`:`Sur Strava : ouvre l'activité, menu ⋯, « Exporter GPX ». Plus simple sur ordinateur.`}</p>${link}</section>`;
+  const t=s.trace,d=fmtH(t.end-t.start);
+  return`<section class="card"><h2>Trace de la montre</h2><div class="tk"><div><b>${d}</b><span>Durée</span></div><div><b>${t.hrAvg??'–'}</b><span>FC moyenne</span></div><div><b>${t.hrMax??'–'}</b><span>FC max</span></div><div><b>${t.effortMin} min</b><span>En effort (${t.efforts.length})</span></div></div>
+    ${t.hr.length?`<div class="fig sm"><svg id="hrchart" data-s="${s.id}" role="img" aria-label="Fréquence cardiaque pendant la séance"></svg></div><p class="small">Bandes orange : efforts détectés (FC au-dessus de ${t.thr} bpm plus d'une minute). Les numéros relient chaque effort à une voie : d'après l'heure de saisie quand tu notes la voie juste après l'avoir faite, sinon dans l'ordre de saisie. Estimation approximative ; aucun effort n'est mesuré quand la montre est en pause.</p>`:'<p class="small">Pas de fréquence cardiaque dans ce fichier.</p>'}
+    ${t.pts.length>1?`<h3>Parcours GPS</h3><div class="fig sm"><svg id="mapchart" data-s="${s.id}" role="img" aria-label="Parcours GPS"></svg></div><p class="small">Le GPS est imprécis au pied et sur la paroi : sert à situer, pas à tracer la voie.</p>`:''}
+    ${link}<div class="row" style="margin-top:10px"><button class="ghost danger" data-act="deltrace" data-v="${s.id}">Retirer la trace</button></div></section>`}
+let roH=null,roM=null;
+function drawTrace(){const hs=$('hrchart'),ms=$('mapchart');
+  if(hs){const s=S.sessions[hs.dataset.s],t=s.trace,em=effMap(s),inv={};for(const k in em)inv[em[k].t0]=em[k].k;
+    const draw=()=>{const W=hs.clientWidth,Hh=hs.clientHeight;if(!W)return;const L=34,R=8,T=16,B=22,dur=(t.end-t.start)/1e3||1;
+      const lo=Math.min(...t.hr.map(p=>p[1]))-5,hi=t.hrMax+5,X=x=>L+(W-L-R)*x/dur,Y=v=>T+(Hh-T-B)*(1-(v-lo)/(hi-lo));
+      let g=t.efforts.map(e=>{const x0=X((e.t0-t.start)/1e3),x1=Math.max(x0+2,X((e.t1-t.start)/1e3)),k=inv[e.t0];return`<rect x="${x0}" y="${T}" width="${x1-x0}" height="${Hh-T-B}" fill="#ff6a1a" opacity=".16"/>${k&&x1-x0>=0?`<text x="${(x0+x1)/2}" y="${T-4}" text-anchor="middle" font-size="12" fill="currentColor">${k}</text>`:''}`}).join('');
+      for(const v of[Math.ceil(lo/20)*20,Math.ceil(lo/20)*20+40,Math.ceil(lo/20)*20+80])if(v<hi)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${v}</text>`;
+      const f=ms=>new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+      g+=`<text x="${L}" y="${Hh-5}" font-size="12" fill="currentColor" opacity=".7">${f(t.start)}</text><text x="${W-R}" y="${Hh-5}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${f(t.end)}</text>`;
+      let dd='';t.hr.forEach((p,i)=>{dd+=(i&&p[0]-t.hr[i-1][0]<=150?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)});
+      hs.innerHTML=g+`<path d="${dd}" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/>`};
+    if(roH)roH.disconnect();roH=new ResizeObserver(draw);roH.observe(hs);draw()}
+  if(ms){const t=S.sessions[ms.dataset.s].trace,P=t.pts,la0=P[0][0],k=Math.cos(la0*Math.PI/180);
+    const xy=P.map(p=>[(p[1]-P[0][1])*111320*k,(p[0]-la0)*110540]);
+    const draw=()=>{const W=ms.clientWidth,Hh=ms.clientHeight;if(!W)return;const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]);
+      const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sp=Math.max(x1-x0,y1-y0,40),sc=Math.min((W-40)/Math.max(x1-x0,1),(Hh-40)/Math.max(y1-y0,1),(Math.min(W,Hh)-40)/sp*4);
+      const X=x=>W/2+(x-(x0+x1)/2)*sc,Y=y=>Hh/2-(y-(y0+y1)/2)*sc;
+      const bar=[10,20,50,100,200,500,1000].find(m=>m*sc>=60)||1000;
+      ms.innerHTML=`<polyline fill="none" stroke="#ff6a1a" stroke-width="2.5" stroke-linejoin="round" points="${xy.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/><circle cx="${X(xy[0][0])}" cy="${Y(xy[0][1])}" r="5" fill="currentColor"/><line x1="12" x2="${12+bar*sc}" y1="${Hh-12}" y2="${Hh-12}" stroke="currentColor" stroke-width="2"/><text x="12" y="${Hh-18}" font-size="12" fill="currentColor">${bar} m</text><text x="${W-12}" y="20" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">N ↑</text>`};
+    if(roM)roM.disconnect();roM=new ResizeObserver(draw);roM.observe(ms);draw()}}
+async function loadGpx(file){const s=ui.view==='historique'?S.sessions[ui.sel]:cur();if(!s||!file)return;
+  try{const tr=parseGpx(await file.text());s.trace=tr;s.duree=Math.round((tr.end-tr.start)/1e3);saveS(s);
+    const gap=Math.abs(tr.start-Date.parse(s.date))/DAY;toast(gap>1?'Trace importée, mais pas du même jour que la séance':'Trace importée');render()}
+  catch(e){toast('Fichier GPX illisible')}}
+
+
+/* ---------- topos (étape 3) ---------- */
+let TP={};const IMG={};
+const slug=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const tkey=(s,v)=>([s.lieu,v.secteur,v.sous,v.nom||(v.couleur+'-'+v.cot)].map(slug).join('~').slice(0,180))||'sans-nom';
+function saveTopo(m){m.upd=Date.now();TP[m.key]=m;IDB.set('TP',TP)}
+async function getPitch(id){if(IMG[id])return IMG[id];const d=await IDB.get('img:'+id);if(d)IMG[id]=d;return d}
+async function putPitch(id,doc){IMG[id]=doc;if(!await IDB.set('img:'+id,doc))toast("Photo gardée seulement jusqu'à la fermeture de l'appli")}
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+function toCanvas(img,max){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+function homog(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const[u,v]=dst[i],[x,y]=src[i];A.push([u,v,1,0,0,0,-u*x,-v*x]);b.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);b.push(y)}
+  for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}
+  return b.map((v,i)=>v/A[i][i])}
+function warp(src,C,W,H){const h=homog(C,[[0,0],[W,0],[W,H],[0,H]]),sd=src.getContext('2d').getImageData(0,0,src.width,src.height).data,SW=src.width,SH=src.height;
+  const o=document.createElement('canvas');o.width=W;o.height=H;const cx=o.getContext('2d'),od=cx.createImageData(W,H),d=od.data;
+  for(let v=0;v<H;v++)for(let u=0;u<W;u++){const den=h[6]*u+h[7]*v+1,x=(h[0]*u+h[1]*v+h[2])/den|0,y=(h[3]*u+h[4]*v+h[5])/den|0,q=(v*W+u)*4;
+    if(x>=0&&y>=0&&x<SW&&y<SH){const p=(y*SW+x)*4;d[q]=sd[p];d[q+1]=sd[p+1];d[q+2]=sd[p+2];d[q+3]=255}else d[q+3]=255}
+  cx.putImageData(od,0,0);return o}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function autoW(ed){const C=ed.C,wp=(dist(C[0],C[1])+dist(C[3],C[2]))/2,hp=(dist(C[0],C[3])+dist(C[1],C[2]))/2;return Math.round(10*(+ed.h||30)*wp/hp)/10}
+function lineSvg(p,ar,h,n,last){const H=1000*ar;let g='';
+  const seg=(w,c)=>p.map((q,i)=>i?`<line x1="${p[i-1].x*1000}" y1="${p[i-1].y*H}" x2="${q.x*1000}" y2="${q.y*H}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${q.c?' stroke-dasharray="18 16"':''}/>`:'').join('');
+  g+=seg(14,'#fff')+seg(7,'#ff6a1a');
+  if(p.length){const a=p[0],z=p[p.length-1];if(n===1)g+=`<circle cx="${a.x*1000}" cy="${a.y*H}" r="16" fill="#ff6a1a" stroke="#fff" stroke-width="5"/>`;
+    g+=`<circle cx="${z.x*1000}" cy="${z.y*H}" r="24" fill="#fff" stroke="#ff6a1a" stroke-width="6"/><text x="${z.x*1000}" y="${z.y*H+10}" text-anchor="middle" font-size="28" font-weight="700" fill="#14181b">${last?'R':'R'+n}</text>`}
+  if(h>0){const m5=H/h*5;g+=`<rect x="14" y="${H-m5-30}" width="12" height="${m5}" fill="#fff" stroke="#14181b" stroke-width="3"/><text x="34" y="${H-30-m5/2+10}" font-size="30" font-weight="700" fill="#fff" stroke="#14181b" stroke-width="5" paint-order="stroke">5 m</text>`}
+  return`<svg viewBox="0 0 1000 ${H}" aria-hidden="true">${g}</svg>`}
+function vTopo(){const T=ui.topo,m=TP[T.key]||{pitches:[]},ed=T.ed;
+  let h=`<button class="ghost" data-act="tpback">← Retour</button><h2>Topo · ${esc(T.nom||'Sans nom')}</h2><p class="small" style="margin:-8px 0 12px">${esc([T.lieu,T.secteur].filter(Boolean).join(' › '))}</p>`;
+  if(ed){const n=ed.idx+1;h+=`<section class="card"><h2>Longueur ${n}</h2>`;
+    if(ed.step==='photo')h+=`<div class="row2"><div><label for="ed_h">Hauteur de la longueur (m)</label><input id="ed_h" inputmode="decimal" value="${esc(ed.h)}"></div><div><label for="ed_cot">Cotation</label><select id="ed_cot">${gOpts(ed.cot)}</select></div></div>
+      <label class="drop" style="margin-top:14px"><input type="file" id="tpfile" accept="image/*">Choisir la photo (topo ou photo de la paroi)</label><p class="small">Le recadrage se fait à l'étape suivante. Une photo de topo avec plusieurs voies convient : tu ne gardes que la zone de ta voie.</p>`;
+    else if(ed.step==='corners')h+=`<p class="small">Fais glisser les 4 points orange sur les coins d'une zone qui serait <b>rectangulaire en vrai</b> autour de ta longueur : en haut, le relais ; en bas, le départ. La photo sera remise de face.</p><canvas id="cv" class="cv"></canvas>
+      <div class="row2"><div><label for="ed_h">Hauteur de la zone (m)</label><input id="ed_h" inputmode="decimal" value="${esc(ed.h)}"></div><div><label for="ed_w">Largeur (m)</label><input id="ed_w" inputmode="decimal" value="${esc(ed.w??'')}" placeholder="auto ≈ ${autoW(ed)}"></div></div>
+      <button class="big" data-act="tpwarp">Redresser</button><div class="row" style="justify-content:center"><button class="ghost" data-act="tpskip">Garder la photo telle quelle</button></div>`;
+    else h+=`<p class="small">Touche la photo pour poser les points de la voie, du départ (en bas) au relais (en haut). Active « Partie cachée » pour les passages masqués : ils seront en pointillés.</p><canvas id="cv" class="cv"></canvas>
+      <div class="row" style="margin-top:10px"><button data-act="tphid" class="${ed.hidden?'on2':''}">Partie cachée : ${ed.hidden?'oui':'non'}</button><button data-act="tpundo">Annuler le point</button><button class="ghost" data-act="tpclear">Tout effacer</button></div>
+      <div class="row2"><div><label for="ed_h">Hauteur (m)</label><input id="ed_h" inputmode="decimal" value="${esc(ed.h)}"></div><div><label for="ed_cot">Cotation</label><select id="ed_cot">${gOpts(ed.cot)}</select></div></div>
+      <button class="big" data-act="tpsave">Enregistrer la longueur</button><div class="row" style="justify-content:center"><button class="ghost" data-act="tpphoto">Changer la photo</button></div>`;
+    return h+`<div class="row" style="justify-content:center"><button class="ghost" data-act="tpcancel">Annuler</button></div></section>`}
+  const P=m.pitches;
+  if(!P.length)h+=`<section class="card"><p>Pas encore de topo pour cette voie.</p><p class="small">Ajoute une photo par longueur : elle sera remise de face, et tu dessineras la ligne de la voie. Le topo servira à chaque fois que tu refais cette voie.</p></section>`;
+  else{h+=`<p class="small">${P.length} longueur${P.length>1?'s':''} · ${P.reduce((a,p)=>a+(+p.h||0),0)} m. Lecture de bas en haut ; pointillés = passage caché.</p>`;
+    for(let i=P.length-1;i>=0;i--){const p=P[i],d=IMG[p.id];
+      h+=`<div class="plab"><span>L${i+1} · ${esc(p.cot||'')} · ${esc(p.h)} m</span><span class="row"><button class="ghost" data-act="tpedit" data-v="${p.id}">Modifier</button><button class="ghost danger" data-act="tpdel" data-v="${p.id}">Supprimer</button></span></div>
+      <div class="tp">${d?`<img src="${esc(d.img)}" alt="Longueur ${i+1}">${lineSvg(d.line,d.ar,+p.h,i+1,i===P.length-1&&P.length>1)}`:'<p class="small" style="padding:40px 0;text-align:center">Chargement de la photo…</p>'}</div>`}}
+  return h+`<button class="big" data-act="tpadd">Ajouter la longueur ${P.length+1}</button>`}
+let tpLoading=false;
+async function drawTopo(){const T=ui.topo;if(!T)return;
+  if(!T.ed){const m=TP[T.key];if(!m||tpLoading)return;const miss=m.pitches.filter(p=>!IMG[p.id]);if(!miss.length)return;tpLoading=true;for(const p of miss)await getPitch(p.id);tpLoading=false;if(ui.topo===T&&!T.ed)render();return}
+  const ed=T.ed,cv=$('cv');if(!cv)return;
+  if(ed.step==='corners'){const src=ed.src;cv.width=src.width;cv.height=src.height;const c=cv.getContext('2d'),r=Math.max(src.width,src.height)/45;let drag=-1;
+    const paint=()=>{c.drawImage(src,0,0);c.lineWidth=r/3;c.strokeStyle='#ff6a1a';c.beginPath();ed.C.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.stroke();
+      ed.C.forEach((p,i)=>{c.beginPath();c.arc(p[0],p[1],r,0,7);c.fillStyle='#ff6a1aCC';c.fill();c.lineWidth=r/4;c.strokeStyle='#fff';c.stroke()})};
+    const pos=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
+    cv.onpointerdown=e=>{const q=pos(e);let bi=-1,bd=1e9;ed.C.forEach((p,i)=>{const d=dist(p,q);if(d<bd){bd=d;bi=i}});if(bd<r*4){drag=bi;cv.setPointerCapture(e.pointerId)}};
+    cv.onpointermove=e=>{if(drag<0)return;const q=pos(e);ed.C[drag]=[Math.max(0,Math.min(cv.width,q[0])),Math.max(0,Math.min(cv.height,q[1]))];paint()};
+    cv.onpointerup=()=>{if(drag>=0){drag=-1;const w=$('ed_w');if(w)w.placeholder='auto ≈ '+autoW(ed)}};paint()}
+  else if(ed.step==='line'&&ed.rect){const R=ed.rect;cv.width=R.width;cv.height=R.height;const c=cv.getContext('2d'),W=R.width,H=R.height;
+    const paint=()=>{c.drawImage(R,0,0);const p=ed.line;const k=W/1000;
+      for(const [w,col] of [[14*k,'#fff'],[7*k,'#ff6a1a']]){c.lineWidth=w;c.strokeStyle=col;c.lineCap='round';for(let i=1;i<p.length;i++){c.setLineDash(p[i].c?[18*k,16*k]:[]);c.beginPath();c.moveTo(p[i-1].x*W,p[i-1].y*H);c.lineTo(p[i].x*W,p[i].y*H);c.stroke()}}
+      c.setLineDash([]);p.forEach((q,i)=>{c.beginPath();c.arc(q.x*W,q.y*H,(i===p.length-1?12:7)*k,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=4*k;c.strokeStyle='#ff6a1a';c.stroke()})};
+    cv.onpointerup=e=>{const b=cv.getBoundingClientRect();ed.line.push({x:+((e.clientX-b.left)/b.width).toFixed(4),y:+((e.clientY-b.top)/b.height).toFixed(4),c:ed.line.length?ed.hidden:false});paint()};paint()}}
+async function tpFile(f){const ed=ui.topo&&ui.topo.ed;if(!ed||!f)return;try{const u=URL.createObjectURL(f),i=await loadImg(u);ed.src=toCanvas(i,1600);URL.revokeObjectURL(u);
+  const W=ed.src.width,H=ed.src.height;ed.C=[[W*.15,H*.08],[W*.85,H*.08],[W*.85,H*.92],[W*.15,H*.92]];ed.w=null;ed.step='corners';render()}catch(e){toast('Image illisible')}}
+async function tpSave(){const T=ui.topo,ed=T.ed;if(!ed.rect)return;if(ed.line.length<2){toast('Pose au moins 2 points sur la voie');return}
+  let c=ed.rect,q=.78,d;for(let n=0;n<8;n++){d=c.toDataURL('image/jpeg',q);if(d.length<230000)break;if(q>.5)q-=.1;else{const k=.75,o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);c=o}}
+  const id=ed.pid||uid(),m=TP[T.key]||{key:T.key,nom:T.nom,lieu:T.lieu,secteur:T.secteur,pitches:[]};
+  const doc={img:d,ar:+(ed.rect.height/ed.rect.width).toFixed(4),line:ed.line,h:+ed.h||0,cot:ed.cot};
+  const meta={id,h:+ed.h||0,cot:ed.cot};const i=m.pitches.findIndex(p=>p.id===id);if(i>=0)m.pitches[i]=meta;else m.pitches.push(meta);
+  T.ed=null;saveTopo(m);await putPitch(id,doc);toast('Longueur enregistrée');render()}
+
+/* ---------- vues ---------- */
+const gOpts=sel=>G.map(g=>`<option${g===sel?' selected':''}>${g}</option>`).join('');
+const badge=k=>`<span class="badge" style="background:${R(k).c}">${R(k).l}</span>`;
+const resBtns=(act,on)=>`<div class="res">${RES.map(r=>`<button data-act="${act}" data-v="${r.k}" class="${on===r.k?'on':''}" style="background:${r.c}">${r.l}</button>`).join('')}</div>`;
+function vList(s){if(!s.voies.length)return`<p class="small">Aucune voie pour l'instant.</p>`;const em=effMap(s);
+  return groups(s).map(([sec,vs])=>`<h3>${esc(sec)}</h3><ul class="list">${vs.map(v=>`<li><button class="vrow" data-act="editv" data-v="${v.id}" data-s="${s.id}"><span class="cot">${esc(v.cot||'–')}</span><span>${v.couleur?`<span class="dot" style="background:${hexOf(v.couleur)};vertical-align:-2px;margin-right:6px"></span>`:''}${esc(v.nom||'Sans nom')}</span>${badge(v.res)}<span class="dur">${em[v.id]?'♥ ≈ '+em[v.id].max:v.t0&&v.t1?fmtT(v.t1-v.t0):''}</span></button>${ui.edit===v.id?editPanel(s,v):''}</li>`).join('')}</ul>`).join('')}
+function editPanel(s,v){const tp=TP[tkey(s,v)];return`<div class="edit">${resBtns('setres',v.res)}<button style="width:100%;margin-top:10px" data-act="topo">${tp&&tp.pitches.length?'Voir le topo de la voie ('+tp.pitches.length+' longueur'+(tp.pitches.length>1?'s':'')+')':'Créer le topo de la voie'}</button><div class="row2"><div><label for="e_nom">Voie</label><input id="e_nom" value="${esc(v.nom)}"></div><div><label for="e_cot">Cotation</label><select id="e_cot">${gOpts(v.cot)}</select></div></div><div class="row2"><div><label for="e_sec">Secteur</label><input id="e_sec" value="${esc(v.secteur)}"></div><div><label for="e_sous">${s.type==='salle'?'Mur':'Sous-secteur'}</label><input id="e_sous" value="${esc(v.sous)}"></div></div><label for="e_note">Note</label><input id="e_note" value="${esc(v.note)}" placeholder="ex. topé en moulinette"><div class="row" style="justify-content:space-between;margin-top:10px"><button class="ghost danger" data-act="delv">Supprimer la voie</button><button data-act="closeedit">Fermer</button></div></div>`}
+function sessActions(s){const sid=/^\d+$/.test(String(s.strava||''))?String(s.strava):'';return`<div class="row" style="margin-top:14px"><button data-act="copy" data-v="${s.id}">Copier pour Strava</button>${sid?`<a class="chip" style="border:1px solid var(--line);color:inherit;text-decoration:none;min-height:44px" href="https://www.strava.com/activities/${sid}/edit" target="_blank" rel="noopener">Ouvrir l'activité Strava ↗</a>`:''}${s.fin?`<button data-act="reopen" data-v="${s.id}">Rouvrir</button><button class="ghost danger" data-act="dels" data-v="${s.id}">Supprimer la séance</button>`:`<button data-act="finish">Terminer la séance</button>`}</div>${ui.copyTxt?`<label for="cp">Texte à copier</label><textarea id="cp" readonly rows="8">${esc(ui.copyTxt)}</textarea>`:''}`}
+function head(s){const ts=s.voies.flatMap(v=>[v.t0,v.t1]).filter(Boolean);const d=s.duree?fmtH(s.duree*1e3):ts.length?fmtH(Math.max(...ts)-Math.min(...ts)):'';
+  const nOk=s.voies.filter(v=>OK(v.res)).length;return`<h2>${esc(s.lieu||'Sans lieu')}</h2><p class="small" style="margin:-8px 0 12px">${s.type==='salle'?'Salle':'Falaise'} · ${fmtD(s.date)} · ${s.voies.length} voie${s.voies.length>1?'s':''}, ${nOk} enchaînée${nOk>1?'s':''}${d?' · '+d:''}</p>`}
+
+function vSeance(){const s=cur();
+  if(!s){const lieu=ui.newLieu??(ui.newType==='salle'?S.cfg.salle:'');const nS=Object.keys(S.sessions).length,old=!S.lastBackup||Date.now()-Date.parse(S.lastBackup)>30*DAY;const rem=nS>3&&old?`<p class="small" style="margin-bottom:12px">Pense à <a href="#salle">télécharger une sauvegarde</a> (onglet Ma salle) : ${S.lastBackup?'la dernière date de plus de 30 jours':'tu n\'en as encore aucune'}.</p>`:'';
+    return rem+`<section class="card"><h2>Nouvelle séance</h2><div class="seg"><button data-act="ntype" data-v="salle" class="${ui.newType==='salle'?'on':''}">Salle</button><button data-act="ntype" data-v="falaise" class="${ui.newType==='falaise'?'on':''}">Falaise</button></div><label for="n_lieu">Lieu</label><input id="n_lieu" value="${esc(lieu)}" placeholder="${ui.newType==='salle'?'Nom de la salle':'ex. Mont Coudon'}"><button class="big" data-act="start">Commencer</button></section>${sessions()[0]?`<p class="small">Dernière séance : ${esc(sessions()[0].lieu)}, ${fmtD(sessions()[0].date)}.</p>`:''}`}
+  let h=`<section>${head(s)}</section>`;
+  if(s.enCours){const v=s.enCours,pr=tries(s.lieu,v.nom);
+    h+=`<section class="card climb"><p class="cname">${v.couleur?`<span class="dot" style="background:${hexOf(v.couleur)}"></span> `:''}${esc(v.nom||'Voie')} · ${esc(v.cot)}${v.secteur?' · '+esc(v.secteur):''}</p><div class="timer" id="timer">0:00</div><p class="hint">${pr.length?`Déjà essayée ${pr.length} fois : ni flash ni à vue possible`:'Première fois sur cette voie'}</p>${resBtns('res')}<div class="row" style="justify-content:center"><button class="ghost" data-act="cancel">Annuler cette voie</button></div></section>`}
+  else{const d=ui.draft,sal=s.type==='salle',mur=S.cfg.murs.find(m=>m.id===d.mur);
+    const secs=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.secteur).map(v=>v.secteur))],noms=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.nom).map(v=>v.nom))];
+    h+=`<section class="card"><h2>Prochaine voie</h2>`;
+    if(sal){const bySec=new Map();for(const m of murs()){const k=m.secteur||'';if(!bySec.has(k))bySec.set(k,[]);bySec.get(k).push(m)}
+    h+=S.cfg.murs.length?[...bySec].map(([k,ms])=>`<label>${k?esc(k):'Murs'}</label><div class="row">${ms.map(m=>`<button class="chip${d.mur===m.id?' on':''}" data-act="mur" data-v="${m.id}">Mur ${esc(m.num)}</button>`).join('')}</div>`).join(''):`<div class="row2"><div><label for="d_secteur">Secteur</label><input id="d_secteur" list="l_sec" value="${esc(d.secteur)}"><datalist id="l_sec">${secs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_murnum">N° du mur</label><input id="d_murnum" inputmode="numeric" value="${esc(d.murNum)}"></div></div><p class="small">Astuce : enregistre tes murs et leurs voies dans « Ma salle » pour choisir la voie en un geste.</p>`;
+      if(mur)h+=`<label>Voie</label><div class="row">${mur.voies.map(v=>`<button class="chip${d.couleur===v.couleur&&d.cot===v.cot?' on':''}" data-act="pick" data-v="${v.id}"><span class="dot" style="background:${hexOf(v.couleur)}"></span>${esc(v.couleur)} ${esc(v.cot)}</button>`).join('')||'<span class="small">Aucune voie sur ce mur.</span>'}</div>`}
+    else{const sous=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.sous&&(!d.secteur||v.secteur===d.secteur)).map(v=>v.sous))];
+      h+=`<div class="row2"><div><label for="d_secteur">Secteur</label><input id="d_secteur" list="l_sec" value="${esc(d.secteur)}" placeholder="ex. Pouce"><datalist id="l_sec">${secs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_sous">Sous-secteur</label><input id="d_sous" list="l_sous" value="${esc(d.sous)}" placeholder="facultatif"><datalist id="l_sous">${sous.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div></div><p class="small" style="margin:4px 0 0">Restent en place pour les voies suivantes ; change-les quand tu changes de secteur.</p>`}
+    h+=`<div class="row2"><div><label for="d_nom">${sal?'Voie (couleur ou nom)':'Voie'}</label><input id="d_nom" list="l_nom" value="${esc(d.nom)}"><datalist id="l_nom">${noms.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_cot">Cotation</label><select id="d_cot">${gOpts(d.cot)}</select></div></div>
+      <label>Résultat : touche pour ajouter la voie</label>${resBtns('resdirect')}<div class="row" style="justify-content:center"><button class="ghost" data-act="go">Lancer le chrono (facultatif)</button></div></section>`}
+  h+=`<section>${vList(s)}</section>${traceCard(s)}<label for="s_notes">Notes de séance</label><textarea id="s_notes" placeholder="Conditions, forme, partenaire…">${esc(s.notes)}</textarea>${sessActions(s)}`;
+  return h}
+
+function vHist(){if(ui.sel&&S.sessions[ui.sel]){const s=S.sessions[ui.sel];return`<button class="ghost" data-act="back">← Toutes les séances</button>${head(s)}${vList(s)}${traceCard(s)}<label for="s_notes">Notes de séance</label><textarea id="s_notes">${esc(s.notes)}</textarea>${sessActions(s)}`}
+  const ss=sessions();if(!ss.length)return`<h2>Historique</h2><p class="small">Tes séances apparaîtront ici.</p>`;
+  return`<h2>Historique</h2>${ss.map(s=>{const best=s.voies.filter(v=>OK(v.res)).map(v=>v.cot).sort((a,b)=>gv(b)-gv(a))[0];return`<button class="srow" data-act="opens" data-v="${s.id}"><span>${esc(s.lieu||'Sans lieu')}${s.fin?'':' · en cours'}<small>${s.type==='salle'?'Salle':'Falaise'} · ${fmtD(s.date)}</small></span><span style="text-align:right">${s.voies.length?s.voies.length+' voie'+(s.voies.length>1?'s':''):(s.duree?fmtH(s.duree*1e3):'–')}<small>${best?'max '+esc(best):''}</small></span></button>`}).join('')}`}
+
+function vProg(){const vs=allV(ui.filt),now=Date.now(),i=idx(now,vs);
+  const okv=vs.filter(v=>OK(v.res)&&gv(v.cot)),mx=okv.length?gl(Math.max(...okv.map(v=>gv(v.cot)))):'–';
+  const m30=vs.filter(v=>v.t>now-30*DAY),rate=m30.length?Math.round(100*m30.filter(v=>OK(v.res)).length/m30.length)+' %':'–';
+  const by={};for(const v of vs){if(!gv(v.cot))continue;(by[v.cot]=by[v.cot]||{tp:0,en:0,fl:0,av:0,pt:0})[v.res]++}
+  const gs=Object.keys(by).sort((a,b)=>gv(b)-gv(a)).slice(0,10),max=Math.max(1,...gs.map(g=>Object.values(by[g]).reduce((a,b)=>a+b,0)));
+  return`<h2>Progrès</h2><div class="seg" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">${['tout','salle','falaise'].map(f=>`<button data-act="filt" data-v="${f}" class="${ui.filt===f?'on':''}">${f==='tout'?'Tout':f==='salle'?'Salle':'Falaise'}</button>`).join('')}</div>
+  <div class="kpis"><div class="kpi"><b>${i?'≈ '+gl(i):'–'}</b><span>Indice (5 meilleures voies, 30 j)</span></div><div class="kpi"><b>${mx}</b><span>Niveau max enchaîné</span></div><div class="kpi"><b>${m30.length}</b><span>Voies sur 30 jours</span></div><div class="kpi"><b>${rate}</b><span>Enchaînées sur 30 jours</span></div></div>
+  <section class="card"><h2>Indice dans le temps</h2><div class="fig"><svg id="chart" role="img" aria-label="Évolution de l'indice"></svg></div><p class="small">Chaque point = ton indice le jour d'une séance. Calcul : cotation de la voie, −4 crans si pas topée, −2 si topée, +1 en flash, +2 à vue (1 cran = un « + »), moyenne des 5 meilleures sur 30 jours.</p></section>
+  <section class="card"><h2>Pyramide</h2>${gs.length?`<div class="pyr">${gs.map(g=>{const b=by[g],n=Object.values(b).reduce((a,c)=>a+c,0);return`<b class="cot">${g}</b><div class="bar" style="width:${100*n/max}%">${['av','fl','en','tp','pt'].map(k=>b[k]?`<i style="width:${100*b[k]/n}%;background:${R(k).c}"></i>`:'').join('')}</div><span class="small">${n}</span>`}).join('')}</div><div class="legend">${RES.slice().reverse().map(r=>`<span><i class="dot" style="background:${r.c}"></i>${r.l}</span>`).join('')}</div>`:'<p class="small">Pas encore de voie notée.</p>'}</section>`}
+
+function vSalle(){return`<h2>Ma salle</h2><label for="c_salle">Nom de la salle</label><input id="c_salle" value="${esc(S.cfg.salle)}" placeholder="Proposé par défaut au début d'une séance">
+  <p class="small">Pour chaque mur : son secteur, son numéro et ses voies (couleur + cotation). Quand les voies changent, modifie-les ici.</p><datalist id="l_msec">${[...new Set(S.cfg.murs.map(m=>m.secteur).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  ${murs().map(m=>`<section class="card"><div class="row2"><div><label for="ms_${m.id}">Secteur</label><input id="ms_${m.id}" class="m_sec" data-m="${m.id}" value="${esc(m.secteur)}" list="l_msec"></div><div><label for="mn_${m.id}">Mur n°</label><input id="mn_${m.id}" class="m_num" data-m="${m.id}" value="${esc(m.num)}" inputmode="numeric"></div></div><div class="row" style="justify-content:flex-end"><button class="ghost danger" data-act="delmur" data-v="${m.id}">Supprimer</button></div>
+    <div class="row" style="margin-top:10px">${m.voies.map(v=>`<span class="chip"><span class="dot" style="background:${hexOf(v.couleur)}"></span>${esc(v.couleur)} ${esc(v.cot)}<button class="ghost" style="min-height:32px;padding:0 4px" aria-label="Retirer" data-act="delvm" data-v="${m.id}|${v.id}">×</button></span>`).join('')}</div>
+    <div class="row2" style="margin-top:10px"><select id="nc_${m.id}" aria-label="Couleur">${COUL.map(c=>`<option>${c[0]}</option>`).join('')}</select><select id="nt_${m.id}" aria-label="Cotation">${gOpts('5c')}</select></div><button style="margin-top:8px;width:100%" data-act="addvm" data-v="${m.id}">Ajouter cette voie</button></section>`).join('')}
+  <button class="big" data-act="addmur">Ajouter un mur</button>
+  <section class="card" style="margin-top:28px"><h2>Sauvegarde</h2><p class="small">Tes données ne sont que sur ce téléphone. Télécharge une sauvegarde de temps en temps (et avant de changer de téléphone).${S.lastBackup?' Dernière : '+fmtD(S.lastBackup)+'.':' Aucune sauvegarde pour l\'instant.'}</p>
+  <button style="width:100%" data-act="backup">Télécharger une sauvegarde</button><label class="drop" style="margin-top:10px"><input type="file" id="restore" accept=".json,application/json">Restaurer ou importer une sauvegarde<br><span class="small">les séances sont fusionnées, rien n'est effacé</span></label>
+  <label for="paste">Ou coller des données (copiées depuis la version Claude)</label><textarea id="paste" rows="3" placeholder="Colle ici"></textarea><button style="width:100%;margin-top:8px" data-act="pasteimp">Importer les données collées</button></section>`}
+
+function render(){const a=$('app');const y=scrollY;
+  a.innerHTML=(ui.topo?vTopo():ui.view==='historique'?vHist():ui.view==='progres'?vProg():ui.view==='salle'?vSalle():vSeance())+(ui.confirm?`<div class="mask"><div class="card"><p>${esc(ui.confirm.msg)}</p><div class="row" style="justify-content:flex-end"><button data-act="no">Annuler</button><button class="danger" data-act="yes">Supprimer</button></div></div></div>`:'');
+  for(const n of document.querySelectorAll('nav a'))n.classList.toggle('on',n.dataset.v===ui.view);
+  if(ui.topo)drawTopo();else{if(ui.view==='progres')drawChart();drawTrace();}tick();scrollTo(0,y)}
+
+let ro=null;
+function drawChart(){const s=$('chart');if(!s)return;const vs=allV(ui.filt);
+  const days=[...new Set(vs.map(v=>new Date(v.t).toDateString()))].map(d=>Date.parse(d)+DAY-1).sort((a,b)=>a-b);
+  const pts=days.map(t=>({t,y:idx(t,vs)})).filter(p=>p.y!==null);
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+    if(pts.length<1){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Le graphique apparaîtra après quelques séances</text>`;return}
+    const L=46,Rr=12,T=12,B=26,y0=Math.floor(Math.min(...pts.map(p=>p.y))-3),y1=Math.ceil(Math.max(...pts.map(p=>p.y))+3);
+    const t0=pts[0].t,t1=Math.max(pts[pts.length-1].t,t0+DAY),X=t=>L+(W-L-Rr)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
+    let g='';for(let v=Math.ceil(y0);v<=y1;v++){if((v-1)%6&&!(W>520&&(v-1)%3===0))continue;g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">${gl(v)}</text>`}
+    const f=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    g+=`<text x="${L}" y="${H-6}" font-size="13" fill="currentColor" opacity=".7">${f(t0)}</text><text x="${W-Rr}" y="${H-6}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">${f(t1)}</text>`;
+    g+=`<polyline fill="none" stroke="#ff6a1a" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p.t)+','+Y(p.y)).join(' ')}"/>`+pts.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="4.5" fill="#ff6a1a"><title>${f(p.t)} : ≈ ${gl(p.y)}</title></circle>`).join('');
+    s.innerHTML=g};
+  if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s);draw()}
+
+function tick(){const t=$('timer'),s=cur();if(t&&s&&s.enCours){const ms=Date.now()-s.enCours.t0,m=Math.floor(ms/6e4);t.textContent=m+':'+String(Math.floor(ms/1e3)%60).padStart(2,'0')}}
+setInterval(tick,1000);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)}
+function findV(sid,vid){const s=S.sessions[sid];return s&&s.voies.find(v=>v.id===vid)}
+
+
+function addVoie(k,chrono){const s=cur(),d=ui.draft;const mur=S.cfg.murs.find(m=>m.id===d.mur);
+  const v=chrono?s.enCours:{id:uid(),...secOf(s,d),nom:d.nom.trim(),couleur:d.couleur,cot:d.cot,t0:null,t1:null,note:''};
+  v.res=k;v.tS=Date.now();if(chrono)v.t1=v.tS;s.voies.push(v);s.enCours=null;d.nom='';d.couleur='';saveS(s);toast(R(k).l+' · '+(v.nom||v.cot));render()}
+
+function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
+  switch(a){
+  case'ntype':ui.newType=v;ui.newLieu=null;break;
+  case'start':{const ns={id:uid(),date:new Date().toISOString(),type:ui.newType,lieu:($('n_lieu').value||'').trim(),voies:[],notes:'',fin:false};if(ns.type==='salle'&&ns.lieu&&!S.cfg.salle){S.cfg.salle=ns.lieu;saveCfg()}ui.newLieu=null;saveS(ns);break}
+  case'mur':ui.draft.mur=ui.draft.mur===v?null:v;break;
+  case'pick':{const m=S.cfg.murs.find(m=>m.id===ui.draft.mur),x=m&&m.voies.find(y=>y.id===v);if(x){ui.draft.couleur=x.couleur;ui.draft.cot=x.cot;ui.draft.nom=x.couleur}break}
+  case'go':{const d=ui.draft;s.enCours={id:uid(),...secOf(s,d),nom:d.nom.trim(),couleur:d.couleur,cot:d.cot,t0:Date.now(),t1:null,note:''};saveS(s);break}
+  case'res':return addVoie(v,true);
+  case'resdirect':return addVoie(v,false);
+  case'cancel':s.enCours=null;saveS(s);break;
+  case'editv':ui.edit=ui.edit===v?null:v;edS=b.dataset.s;break;
+  case'closeedit':ui.edit=null;break;
+  case'setres':{const x=findV(edS,ui.edit);if(x){x.res=v;saveS(S.sessions[edS])}break}
+  case'delv':{const ss=S.sessions[edS];ss.voies=ss.voies.filter(x=>x.id!==ui.edit);ui.edit=null;saveS(ss);break}
+  case'finish':s.fin=true;s.enCours=null;saveS(s);ui.sel=s.id;location.hash='historique';toast('Séance terminée');return;
+  case'reopen':{const o=cur();if(o&&o.id!==v){o.fin=true;saveS(o)}const ss=S.sessions[v];ss.fin=false;saveS(ss);location.hash='seance';return}
+  case'copy':{const txt=strava(S.sessions[v]);ui.copyTxt=null;navigator.clipboard.writeText(txt).then(()=>toast('Copié : colle-le dans la description Strava')).catch(()=>{ui.copyTxt=txt;render()});return}
+  case'opens':ui.sel=v;ui.edit=null;scrollTo(0,0);break;
+  case'back':ui.sel=null;ui.edit=null;break;
+  case'dels':ui.confirm={msg:'Supprimer définitivement cette séance et ses voies ?',do:()=>{delete S.sessions[v];saveLocal();ui.sel=null}};break;
+  case'deltrace':{const ss=S.sessions[v];delete ss.trace;saveS(ss);break}
+  case'filt':ui.filt=v;break;
+  case'addmur':{const n=Math.max(0,...S.cfg.murs.map(m=>parseInt(m.num)||0))+1,last=S.cfg.murs[S.cfg.murs.length-1];S.cfg.murs.push({id:uid(),num:String(n),secteur:last?last.secteur:'',voies:[]});}saveCfg();break;
+  case'delmur':ui.confirm={msg:'Supprimer ce mur et ses voies enregistrées ? (Tes séances passées ne changent pas.)',do:()=>{S.cfg.murs=S.cfg.murs.filter(m=>m.id!==v);saveCfg()}};break;
+  case'addvm':{const m=S.cfg.murs.find(m=>m.id===v);m.voies.push({id:uid(),couleur:$('nc_'+v).value,cot:$('nt_'+v).value});saveCfg();break}
+  case'delvm':{const[mid,vid]=v.split('|'),m=S.cfg.murs.find(m=>m.id===mid);m.voies=m.voies.filter(x=>x.id!==vid);saveCfg();break}
+  case'topo':{const ss=S.sessions[edS],x=findV(edS,ui.edit);if(x){ui.topo={key:tkey(ss,x),nom:x.nom||(x.couleur?x.couleur+' '+x.cot:''),cot:x.cot,lieu:ss.lieu,secteur:[x.secteur,x.sous].filter(Boolean).join(' › '),ed:null};scrollTo(0,0)}break}
+  case'tpback':ui.topo=null;break;
+  case'tpadd':{const m=TP[ui.topo.key];ui.topo.ed={pid:null,idx:m?m.pitches.length:0,step:'photo',h:30,cot:ui.topo.cot||'5c',line:[],hidden:false};scrollTo(0,0);break}
+  case'tpedit':{const m=TP[ui.topo.key],i=m.pitches.findIndex(p=>p.id===v),d=IMG[v];if(!d)break;
+    loadImg(d.img).then(im=>{ui.topo.ed={pid:v,idx:i,step:'line',h:m.pitches[i].h,cot:m.pitches[i].cot,line:JSON.parse(JSON.stringify(d.line)),hidden:false,rect:toCanvas(im,4000)};scrollTo(0,0);render()});return}
+  case'tpdel':ui.confirm={msg:'Supprimer cette longueur du topo ?',do:()=>{const m=TP[ui.topo.key];m.pitches=m.pitches.filter(p=>p.id!==v);saveTopo(m);delete IMG[v];IDB.del('img:'+v);}};break;
+  case'tpwarp':{const ed=ui.topo.ed,h=+ed.h||30,w=+ed.w||autoW(ed),W=720,H=Math.max(200,Math.min(2400,Math.round(W*h/w)));ed.rect=warp(ed.src,ed.C,W,H);ed.line=[];ed.step='line';break}
+  case'tpskip':{const ed=ui.topo.ed;ed.rect=toCanvas(ed.src,900);ed.line=[];ed.step='line';break}
+  case'tpphoto':ui.topo.ed.step='photo';break;
+  case'tphid':ui.topo.ed.hidden=!ui.topo.ed.hidden;break;
+  case'tpundo':ui.topo.ed.line.pop();break;
+  case'tpclear':ui.topo.ed.line=[];break;
+  case'tpcancel':ui.topo.ed=null;break;
+  case'tpsave':tpSave();return;
+  case'backup':backup();return;
+  case'pasteimp':{const t=$('paste').value.trim();if(t)restore(new Blob([t]));else toast('Rien à importer');return}
+  case'yes':{const c=ui.confirm;ui.confirm=null;c&&c.do();break}
+  case'no':ui.confirm=null;break;
+  }render()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.v,b)}});
+document.addEventListener('input',e=>{const t=e.target,id=t.id;
+  if(id==='d_secteur')ui.draft.secteur=t.value;else if(id==='d_sous')ui.draft.sous=t.value;else if(id==='d_murnum')ui.draft.murNum=t.value;else if(id==='d_nom')ui.draft.nom=t.value;else if(id==='d_cot')ui.draft.cot=t.value;else if(id==='n_lieu')ui.newLieu=t.value;
+  else if(id==='s_notes'){const s=ui.view==='historique'?S.sessions[ui.sel]:cur();if(s){s.notes=t.value;saveS(s)}}
+  else if(id==='c_salle'){S.cfg.salle=t.value;saveCfg()}
+  else if(t.classList.contains('m_num')||t.classList.contains('m_sec')){const m=S.cfg.murs.find(m=>m.id===t.dataset.m);if(m){m[t.classList.contains('m_num')?'num':'secteur']=t.value;saveCfg()}}
+  else if(id==='ed_h'||id==='ed_w'){const ed=ui.topo&&ui.topo.ed;if(ed)ed[id==='ed_h'?'h':'w']=t.value.replace(',','.')}
+  else if(id==='ed_cot'){const ed=ui.topo&&ui.topo.ed;if(ed)ed.cot=t.value}
+  else if(id.startsWith('e_')){const x=findV(edS,ui.edit);if(x){x[{e_nom:'nom',e_cot:'cot',e_sec:'secteur',e_sous:'sous',e_note:'note'}[id]]=t.value;saveS(S.sessions[edS])}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='e_cot')render();
+  else if(t.id==='gpxin')loadGpx(t.files[0]);
+  else if(t.id==='tpfile')tpFile(t.files[0]);
+  else if(t.id==='restore')restore(t.files[0]);
+  else if(t.id==='s_strava'){const s=ui.view==='historique'?S.sessions[ui.sel]:cur(),id=stravaId(t.value);if(s){if(id)s.strava=+id;else delete s.strava;saveS(s);if(t.value&&!id)toast('Lien Strava non reconnu');render()}}});
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();loadGpx(e.dataTransfer.files[0])}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);ui.view=V.includes(h)?h:'seance';ui.edit=null;ui.topo=null;ui.confirm=null;if(ui.view!=='historique')ui.sel=null;scrollTo(0,0);render()});
+async function backup(){const ks=(await IDB.keys()).filter(k=>String(k).startsWith('img:')),img={};for(const k of ks)img[k.slice(4)]=await IDB.get(k);
+  const data={app:'carnet-de-grimpe',version:1,date:new Date().toISOString(),sessions:S.sessions,cfg:S.cfg,topos:TP,images:img};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='grimpe-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  S.lastBackup=new Date().toISOString();saveLocal();toast('Sauvegarde téléchargée');render()}
+async function restore(f){if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='carnet-de-grimpe'||!d.sessions)throw 0;let n=0;
+  for(const id in d.sessions){const r=d.sessions[id],l=S.sessions[id];if(!l||(r.upd||0)>(l.upd||0)){S.sessions[id]=r;n++}}
+  if(d.cfg&&(d.cfg.upd||0)>(S.cfg.upd||0))S.cfg=d.cfg;
+  for(const k in d.topos||{})if(!TP[k]||(d.topos[k].upd||0)>(TP[k].upd||0))TP[k]=d.topos[k];
+  for(const id in d.images||{}){IMG[id]=d.images[id];await IDB.set('img:'+id,d.images[id])}
+  await IDB.set('TP',TP);saveLocal();toast(n+' séance'+(n>1?'s':'')+' importée'+(n>1?'s':''));render()}catch(e){toast('Fichier de sauvegarde non reconnu')}}
+(async()=>{await IDB.open();const st=await IDB.get('S');
+  if(st)S=Object.assign(S,st);else{try{const j=JSON.parse(localStorage.getItem(K)||'null');if(j){S=Object.assign(S,j);saveLocal()}}catch(e){}}
+  TP=(await IDB.get('TP'))||{};setSt(IDB.d?'ok':'mem');render();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+render();
+}
+</script>
+</body></html>
