@@ -93,6 +93,7 @@ nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
 @media(max-width:380px){.lstat{gap:8px}}
 .rchips{display:flex;flex-wrap:wrap;gap:6px;max-height:212px;overflow-y:auto;padding:2px}.rchips .chip{min-height:40px;font-weight:500}
 .tstrip{background:var(--card);border-radius:12px;padding:8px 10px 10px;margin-bottom:14px}.tsh{display:flex;align-items:center;gap:8px}.tsh .small{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsh .ghost{min-height:36px;padding:4px 0;white-space:nowrap}.tsr{display:flex;gap:8px;overflow-x:auto;padding-top:4px}.tth{flex:none;width:64px;height:84px;padding:0;border-radius:6px;overflow:hidden}.tth img{width:100%;height:100%;object-fit:cover;display:block}
+.rl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 36px;gap:6px;align-items:center;padding:4px 0;border:0}.rl select,.rl input{min-height:40px;padding:6px 8px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><h1>Carnet de grimpe</h1><span id="st">Chargement…</span></header>
@@ -309,8 +310,8 @@ function openTopo(sid,vid){const ss=S.sessions[sid],x=findV(sid,vid);if(!x)retur
 
 
 /* ---------- topo numérisé de la séance ---------- */
-async function imgDoc(src){const i=await loadImg(src);let c=toCanvas(i,1800),q=.8,d;
-  for(let n=0;n<8;n++){d=c.toDataURL('image/jpeg',q);if(d.length<520000)break;if(q>.55)q-=.1;else c=toCanvas(c,Math.round(Math.max(c.width,c.height)*.8))}
+async function imgDoc(src){const i=await loadImg(src);let c=toCanvas(i,2400),q=.8,d;
+  for(let n=0;n<8;n++){d=c.toDataURL('image/jpeg',q);if(d.length<900000)break;if(q>.55)q-=.1;else c=toCanvas(c,Math.round(Math.max(c.width,c.height)*.8))}
   return{img:d,ar:+(c.height/c.width).toFixed(4)}}
 const curS=()=>ui.view==='historique'?S.sessions[ui.sel]:cur();
 let PDFDOC=null;
@@ -330,18 +331,31 @@ function vPick(){const P=ui.pick;let g='';for(let k=1;k<=P.n;k++){const on=P.sel
   return`<div class="pgv"><div class="pgbar"><button data-act="pickcancel">Annuler</button><span class="small">${esc(P.name)} · ${P.n} pages · touche celles à garder</span></div><div class="pgimg" style="padding:10px;background:var(--bg)"><div class="thumbs">${g}</div></div>
   <div class="pgbar"><button class="big" style="margin:0" data-act="pickok" ${P.sel.length?'':'disabled'}>Importer ${P.sel.length||''} page${P.sel.length>1?'s':''}</button></div></div>`}
 async function pickImport(){const P=ui.pick,s=S.sessions[P.s];if(!s)return;const sel=P.sel.slice().sort((a,b)=>a-b);ui.pick=null;render();s.pages=s.pages||[];
-  for(const k of sel){toast('Import de la page '+k+'…');const{c,pg}=await renderPdfPage(k,1800),d=await imgDoc(c.toDataURL('image/png')),id=uid();await IDB.set('img:'+id,d);IMG[id]=d;s.pages.push({id,name:P.name+' p.'+k,text:await pdfText(pg)})}
+  for(const k of sel){toast('Import de la page '+k+'…');const{c,pg}=await renderPdfPage(k,2400),d=await imgDoc(c.toDataURL('image/png')),id=uid();await IDB.set('img:'+id,d);IMG[id]=d;s.pages.push({id,name:P.name+' p.'+k,text:await pdfText(pg)})}
   PDFDOC=null;saveS(s);toast(sel.length+' page'+(sel.length>1?'s':'')+' importée'+(sel.length>1?'s':''));render();if(!s.fin)buildCatalog(s,true)}
 /* lecture du texte (PDF ou photo) et remplissage des voies */
 let TESS=null;
+function ocrPrep(img){const c=toCanvas(img,2800),W=c.width,H=c.height,x=c.getContext('2d'),D=x.getImageData(0,0,W,H),d=D.data,g=new Float32Array(W*H);
+  for(let p=0,q=0;q<g.length;p+=4,q++)g[q]=Math.min(d[p],d[p+1],d[p+2]);
+  const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let r=0;for(let X=0;X<W;X++){r+=g[y*W+X];I[(y+1)*(W+1)+X+1]=I[y*(W+1)+X+1]+r}}
+  const hist=new Array(256).fill(0);for(let q=0;q<g.length;q++)hist[g[q]|0]++;let lo=0,hi=255,acc=0;for(;lo<255&&(acc+=hist[lo])<g.length*.02;lo++);acc=0;for(;hi>0&&(acc+=hist[hi])<g.length*.02;hi--);const gth=lo+(hi-lo)*.45;
+  const h=Math.max(8,Math.round(W/60)),ink=new Float32Array(W);
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-h),y1=Math.min(H,y+h+1);for(let X=0;X<W;X++){const x0=Math.max(0,X-h),x1=Math.min(W,X+h+1),m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0)),
+    p=(y*W+X)*4,b=g[y*W+X]<m-12?0:255;d[p]=d[p+1]=d[p+2]=b;d[p+3]=255;if(g[y*W+X]<gth&&y>H*.1&&y<H*.9)ink[X]++}}
+  x.putImageData(D,0,0);const k=Math.max(3,Math.round(W/150)),sm=new Float32Array(W);let mean=0;for(let X=0;X<W;X++){let a=0,n=0;for(let t=X-k;t<=X+k;t++)if(t>=0&&t<W){a+=ink[t];n++}sm[X]=a/n/(H*.8);mean+=sm[X]/W}
+  const thr=Math.min(.05,mean*.2),cols=[],split=(a,b)=>{const w=b-a;if(w<W*.56){cols.push([a,b]);return}const runs=[];let st=-1;
+    for(let X=Math.round(a+w*.25);X<=b-w*.25;X++){if(sm[X]<thr){if(st<0)st=X}else if(st>=0){runs.push([st,X]);st=-1}}if(st>=0)runs.push([st,Math.round(b-w*.25)]);
+    const mid=(a+b)/2,r=runs.map(([u,v])=>[(u+v)/2]).sort((p,q)=>Math.abs(p[0]-mid)-Math.abs(q[0]-mid))[0];
+    if(r&&r[0]-a>=W*.28&&b-r[0]>=W*.28){const c0=Math.round(r[0]);split(a,c0);split(c0,b)}else cols.push([a,b])};split(0,W);
+  return cols.map(([a,b])=>{const o=document.createElement('canvas');o.width=b-a;o.height=H;o.getContext('2d').drawImage(c,a,0,b-a,H,0,0,b-a,H);return o})}
 async function ocr(id){const d=IMG[id]||await getPitch(id);if(!d)return'';
   if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/tess/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-  if(!TESS)TESS=await Tesseract.createWorker('fra',1,{workerPath:'lib/tess/worker.min.js',corePath:'lib/tess/core',langPath:'lib/tess/lang',gzip:true,workerBlobURL:false});
-  const r=await TESS.recognize(d.img);return(r.data.text||'').trim()}
+  if(!TESS){TESS=await Tesseract.createWorker('fra',1,{workerPath:'lib/tess/worker.min.js',corePath:'lib/tess/core',langPath:'lib/tess/lang',gzip:true,workerBlobURL:false});await TESS.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'})}
+  const im=await loadImg(d.img),out=[];for(const c of ocrPrep(im)){const r=await TESS.recognize(c);out.push((r.data.text||'').trim())}return out.filter(Boolean).join('\n\n')}
 const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
-function findLine(lines,name){const N=nrm(name),w=N.split(' ').length;let best=-1,bs=0;
-  lines.forEach((l,i)=>{const L=nrm(l);if((' '+L+' ').includes(' '+N+' ')){if(bs<1){best=i;bs=1}return}
+function findLine(lines,name){const N=nrm(name),w=N.split(' ').length;let best=-1,bs=0;const NJ=N.replace(/ /g,'');
+  lines.forEach((l,i)=>{const L=nrm(l);if((' '+L+' ').includes(' '+N+' ')||(NJ.length>=6&&L.replace(/ /g,'').includes(NJ))){if(bs<1){best=i;bs=1}return}
     const ws=L.split(' ');for(let k=0;k+w<=ws.length;k++){const c=ws.slice(k,k+w).join(' '),r=1-lev(c,N)/Math.max(c.length,N.length);if(r>=.8&&r>bs){bs=r;best=i}}});return best}
 async function fillFromTopo(s){const P=s.pages||[];if(!P.length){toast('Ajoute d\'abord des pages de topo');return}
   for(const p of P)if(!p.text){toast('Lecture du texte : '+p.name+'…');try{p.text=await ocr(p.id);p.ocr=true}catch(e){p.text=''}}
@@ -381,12 +395,35 @@ function geUrl(m){const[la,lo]=m.pos,h=m.heading??0;return`https://earth.google.
 const siteKey=l=>slug(l)||'sans-lieu';
 const siteOf=s=>s&&s.lieu&&S.cfg.sites?S.cfg.sites[siteKey(s.lieu)]:null;
 const GRX=/\b([3-9][abcABC]\+?)(?:\s*[\/\-]\s*[3-9][abcABC]?\+?)?(?=\W|$)/;
-function parseRoutes(text){const out=[];let sec='';
-  for(let l of String(text||'').split(/\n+/)){l=l.replace(/\s+/g,' ').trim();if(!l)continue;
-    const ms=l.match(/^\s*(?:secteur|sector)\s*[:\-–]?\s*(.{2,40})$/i);if(ms&&!GRX.test(l)){sec=ms[1].replace(/[\s\.:]+$/,'').trim();continue}
-    const g=l.match(GRX);if(!g)continue;let name=l.slice(0,g.index).replace(/^\s*\d{1,3}\s*(?:bis)?\s*[\.\)\-–:]?\s*/i,'').replace(/[\s\.\-–:,]+$/,'').trim();
-    if(name.length<2||name.length>45||!/[a-zà-ÿ]/i.test(name)||/^(secteur|longueur|l\d|hauteur|cotation)\b/i.test(name))continue;
-    out.push({secteur:sec,nom:name,cot:g[1].toLowerCase(),info:l})}
+let MOTS=null;
+async function loadMots(){if(MOTS)return;try{const t=await(await fetch('lib/fr-mots.txt')).text();MOTS=new Map();t.split('\n').forEach((w,i)=>{if(w&&!MOTS.has(w))MOTS.set(w,i)})}catch(e){MOTS=new Map()}}
+function segWord(w){const W=nrm(w).replace(/ /g,'');if(!MOTS||!MOTS.size||W.length<8||MOTS.has(W)||w!==w.toUpperCase())return w;const n=W.length,cost=[0],bk=[0];
+  for(let i=1;i<=n;i++){let bc=1e9,bj=i-1;for(let j=Math.max(0,i-20);j<i;j++){const s=W.slice(j,i),c=cost[j]+(MOTS.has(s)?Math.log((MOTS.get(s)+1)*10.3):(s.length===1?40:1e9));if(c<bc){bc=c;bj=j}}cost[i]=bc;bk[i]=bj}
+  if(cost[n]>=1e8)return w;const parts=[];for(let i=n;i>0;i=bk[i])parts.unshift(W.slice(bk[i],i));
+  const ok=parts.length>1&&parts.every(p=>SHORT.has(p)||(p.length>=3&&MOTS.get(p)<20000));return ok?parts.join(' ').toUpperCase():w}
+const SHORT=new Set('a y ya de du la le les un une en au aux et ce ca sa se ne me te on il je tu ma ta mon ton son mes tes ses des par pour sur pas va vu ni or si qui que'.split(' '));
+const GTOK=/(^|[\s(|_])([3-9TGS])([abcABCeE])(\s?[+*'’†"t]?)(?=$|[\s.,;:)|_])/g;
+const fixG=(a,b,c)=>({T:'7',G:'6',S:'5'}[a]||a)+(/[eE]/.test(b)?'c':b.toLowerCase())+(c&&c.trim()?'+':'');
+const cap=t=>{const L=t.replace(/[^A-Za-zÀ-ÿ]/g,'');if(L&&L===L.toUpperCase()){t=t.toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)}return t};
+const SEQ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const isCaps=t=>{const L=t.replace(/[^A-Za-zÀ-ÿ]/g,'');return L.length>=3&&L.replace(/[^A-ZÀ-Þ]/g,'').length>=L.length*.75};
+function parseRoutes(text){const out=[];let sec='',pos=null,prev='';const lines=String(text||'').split(/\n/);
+  const m0=String(text||'').match(/(4[1-9][.,]\d{3,})\s*°?\s*[^\d\n]{0,3}\s*(-?\d{1,2}[.,]\d{3,})\s*°?/);if(m0)pos=[+m0[1].replace(',','.'),+m0[2].replace(',','.')];
+  for(let i=0;i<lines.length;i++){let l=lines[i].replace(/[®©@•·«»€£¢]/g,' ').replace(/\s+/g,' ').trim();if(!l){prev='';continue}
+    const ms=l.match(/^\W*(?:secteur|sector)\s*[:\-–]?\s*([^\d].{1,40})$/i);if(ms&&!/\b[3-9][abc]\b/i.test(l)){sec=cap(ms[1].replace(/[\s\.:|]+$/,'').trim());prev='';continue}
+    GTOK.lastIndex=0;let g=null;for(const x of l.matchAll(GTOK)){const before=l.slice(0,x.index+x[1].length);if(/[0-9]/.test(x[2])||isCaps(before)){g=x;break}}
+    if(!g){const c=l.replace(/^[^A-Za-zÀ-ÿ]+/,'');prev=isCaps(c)&&c.length<=32&&!/[a-zà-ÿ]{3}/.test(c)?c:'';continue}
+    let name=l.slice(0,g.index+g[1].length),cot=fixG(g[2],g[3],g[4]);
+    const lp=name.search(/\bL\s?[1-4lIi]\b/);if(lp>2){name=name.slice(0,lp);GTOK.lastIndex=0;const all=[...l.matchAll(GTOK)].map(x=>fixG(x[2],x[3],x[4]));cot=all.sort((a,b)=>gv(b)-gv(a))[0]}
+    name=name.replace(/^[^A-Za-zÀ-ÿ0-9(\[]+/,'').replace(/^[\(\[]?\s*[A-Za-z0-9]{1,2}\s*[\)\]]\s*/,'').replace(/^\d{1,3}\s*(?:bis)?\s*[\.\)\-–:]?\s+/i,'');
+    const t=name.match(/^([A-Z])[\s._|]+(\S{3,}.*)$/);if(t)name=t[2];
+    name=name.replace(/^[^A-Za-zÀ-ÿ0-9]+/,'').replace(/[\s\.\-–—:,'’|_!]+$/,'').trim();
+    if(prev&&isCaps(name)){name=prev+' '+name}prev='';
+    name=name.split(' ').map(segWord).join(' ');
+    const letters=name.replace(/[^A-Za-zÀ-ÿ]/g,'').length,ws=name.split(/\s+/);if(!ws.some(w=>w.replace(/[^A-Za-zÀ-ÿ]/g,'').length>=4)||ws.filter(w=>w.length===1).length>ws.length/2)continue;
+    if(letters<3||name.length>48||letters<name.replace(/\s/g,'').length*.6||/^(secteur|longueur|l\d|hauteur|cotation|acc[eè]s|[ée][qgca]\b|ouv)\b/i.test(name))continue;
+    let info=l;for(let k=i+1;k<lines.length&&k<=i+2;k++){const n2=lines[k].trim();GTOK.lastIndex=0;if(!n2||GTOK.test(n2)||/^\W*secteur/i.test(n2)||isCaps(n2.replace(/^[^A-Za-zÀ-ÿ]+/,'')))break;info+=' '+n2}
+    out.push({secteur:sec,nom:cap(name),cot,info:info.replace(/\s+/g,' ').trim(),...(pos?{pos}:{})})}
   return out}
 const isManual=s=>s.manual??(S.cfg.topoMode!=='auto');
 function topoStrip(s){const P=s.pages||[];if(!P.length)return'';const site=siteOf(s),n=site?site.routes.length:0,man=isManual(s);
@@ -395,8 +432,8 @@ function topoStrip(s){const P=s.pages||[];if(!P.length)return'';const site=siteO
 let catBusy=false;
 async function buildCatalog(s,quiet){if(!s||s.type!=='falaise'||catBusy||(quiet&&isManual(s)))return;const P=s.pages||[];if(!P.length)return;catBusy=true;
   try{for(const p of P)if(!p.text){toast('Lecture du topo : '+p.name+'… (environ 1 min)');try{p.text=await ocr(p.id);p.ocr=true}catch(e){p.text=''}}
-    const found=P.flatMap(p=>parseRoutes(p.text));S.cfg.sites=S.cfg.sites||{};const k=siteKey(s.lieu),site=S.cfg.sites[k]||{lieu:s.lieu,routes:[],pages:[]};
-    let add=0;for(const r of found)if(!site.routes.some(x=>nrm(x.nom)===nrm(r.nom))){site.routes.push({id:uid(),...r});add++}
+    await loadMots();const found=P.flatMap(p=>parseRoutes(p.text));S.cfg.sites=S.cfg.sites||{};const k=siteKey(s.lieu),site=S.cfg.sites[k]||{lieu:s.lieu,routes:[],pages:[]};
+    let add=0;for(const r of found)if(!site.routes.some(x=>nrm(x.nom).replace(/ /g,'')===nrm(r.nom).replace(/ /g,''))){site.routes.push({id:uid(),...r});add++}
     for(const p of P)if(!site.pages.includes(p.id))site.pages.push(p.id);
     S.cfg.sites[k]=site;saveS(s);saveCfg();if(!quiet||add)toast(found.length?`${site.routes.length} voie${site.routes.length>1?'s':''} du topo prête${site.routes.length>1?'s':''} pour la saisie`:'Aucune voie reconnue dans le topo (essaie une photo plus nette)')}
   finally{catBusy=false;render()}}
@@ -413,7 +450,7 @@ function routeChips(s,d){const site=siteOf(s);if(isManual(s)||!site||!site.route
   return`<label>Voies du topo${sameSec?' · '+esc(d.secteur):''} <span class="small">(${R0.length})</span></label>${!sameSec&&secs.length>1?`<div class="row" style="margin-bottom:6px">${secs.map(x=>`<button class="chip" data-act="rsec" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
   <div class="rchips">${R0.slice(0,60).map(r=>`<button class="chip${nrm(d.nom)===nrm(r.nom)?' on':''}" data-act="rt" data-v="${r.id}"><b class="cot">${esc(r.cot)}</b> ${esc(r.nom)}${done.has(nrm(r.nom))?' ✓':''}</button>`).join('')}</div>`}
 function catalogList(s){const site=siteOf(s);if(!site||!site.routes.length||s.type!=='falaise')return'';
-  return`<details style="margin-top:12px"><summary><b>Voies reconnues dans le topo (${site.routes.length})</b></summary><ul class="list">${site.routes.map(r=>`<li class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:6px 0"><span><b class="cot">${esc(r.cot)}</b> ${esc(r.nom)}${r.secteur?` <span class="small">· ${esc(r.secteur)}</span>`:''}</span><button class="ghost danger" data-act="rdel" data-v="${r.id}" aria-label="Retirer ${esc(r.nom)}">×</button></li>`).join('')}</ul>
+  return`<details style="margin-top:12px"><summary><b>Voies reconnues dans le topo (${site.routes.length})</b></summary><p class="small">Corrige les noms ou cotations mal lus, retire les lignes parasites (×).</p><ul class="list">${site.routes.map(r=>`<li class="rl"><select class="r_cot" data-r="${r.id}" aria-label="Cotation">${gOpts(r.cot)}</select><input class="r_nom" data-r="${r.id}" value="${esc(r.nom)}" aria-label="Nom de la voie"><button class="ghost danger" data-act="rdel" data-v="${r.id}" aria-label="Retirer ${esc(r.nom)}">×</button></li>`).join('')}</ul>
   <div class="row"><button data-act="rebuild" data-v="${s.id}">Relire le topo</button><button class="ghost danger" data-act="rclear" data-v="${s.id}">Vider la liste</button></div></details>`}
 
 /* ---------- vues ---------- */
@@ -599,6 +636,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
   if(id==='d_secteur')ui.draft.secteur=t.value;else if(id==='d_sous')ui.draft.sous=t.value;else if(id==='d_murnum')ui.draft.murNum=t.value;else if(id==='d_nom')ui.draft.nom=t.value;else if(id==='d_cot')ui.draft.cot=t.value;else if(id==='n_lieu')ui.newLieu=t.value;
   else if(id==='s_notes'){const s=ui.view==='historique'?S.sessions[ui.sel]:cur();if(s){s.notes=t.value;saveS(s)}}
   else if(id==='c_salle'){S.cfg.salle=t.value;saveCfg()}
+  else if(t.classList.contains('r_nom')||t.classList.contains('r_cot')){const ss=curS(),site=siteOf(ss),r=site&&site.routes.find(x=>x.id===t.dataset.r);if(r){r[t.classList.contains('r_nom')?'nom':'cot']=t.value;saveCfg()}}
   else if(t.classList.contains('m_num')||t.classList.contains('m_sec')){const m=S.cfg.murs.find(m=>m.id===t.dataset.m);if(m){m[t.classList.contains('m_num')?'num':'secteur']=t.value;saveCfg()}}
   else if(id==='ed_h'||id==='ed_w'){const ed=ui.topo&&ui.topo.ed;if(ed)ed[id==='ed_h'?'h':'w']=t.value.replace(',','.')}
   else if(id==='ed_cot'){const ed=ui.topo&&ui.topo.ed;if(ed)ed.cot=t.value}

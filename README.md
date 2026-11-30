@@ -33,4 +33,4 @@ python3 -m http.server 8000   # puis http://localhost:8000
 | `manifest.webmanifest` | Installation sur l'écran d'accueil |
 | `fonts/` | Polices Barlow et Barlow Condensed (licence SIL OFL) |
 | `icons/` | Icônes de l'appli |
-| `lib/` | pdf.js 4.10 (Mozilla, licence Apache 2.0) pour les topos en PDF ; `lib/tess/` Tesseract.js 5 avec le modèle français (licence Apache 2.0) pour lire le texte des photos de topo. Chargés seulement à l'usage |
+| `lib/` | pdf.js 4.10 (Mozilla, licence Apache 2.0) pour les topos en PDF ; `lib/tess/` Tesseract.js 5 avec le modèle français (licence Apache 2.0) pour lire le texte des photos de topo ; `lib/fr-mots.txt` 30 000 mots français les plus fréquents, tirés de FrequencyWords d'Hermit Dave (licence CC BY-SA 4.0), pour redécouper les noms de voies dont les espaces ont été perdus. Chargés seulement à l'usage |
