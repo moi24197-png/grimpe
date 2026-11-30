@@ -33,4 +33,4 @@ python3 -m http.server 8000   # puis http://localhost:8000
 | `manifest.webmanifest` | Installation sur l'écran d'accueil |
 | `fonts/` | Polices Barlow et Barlow Condensed (licence SIL OFL) |
 | `icons/` | Icônes de l'appli |
-| `lib/` | pdf.js 4.10 (Mozilla, licence Apache 2.0), chargé seulement pour importer un topo en PDF |
+| `lib/` | pdf.js 4.10 (Mozilla, licence Apache 2.0) pour les topos en PDF ; `lib/tess/` Tesseract.js 5 avec le modèle français (licence Apache 2.0) pour lire le texte des photos de topo. Chargés seulement à l'usage |
