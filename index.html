@@ -86,7 +86,7 @@ nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
 .sat{position:relative;height:280px;overflow:hidden;border-radius:10px;background:#55605a;margin-top:6px}.sat img{position:absolute;width:256px;height:256px;max-width:none;user-select:none}.sat svg{position:absolute;inset:0;width:100%;height:100%}.sat .attr{position:absolute;right:4px;bottom:2px;font-size:10px;color:#fff;text-shadow:0 0 3px #000}
 .last{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;background:var(--bg);border-radius:10px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.th{display:flex;flex-direction:column;gap:4px;padding:4px;min-height:0;border-radius:8px;font-weight:500;font-size:12px;text-align:left}.th img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px;background:var(--line)}.th span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pgv{position:fixed;inset:0;z-index:20;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.pgimg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}.pgimg img{display:block;max-width:none}.pgbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:#1e2a30;color:#fff}.pgbar .danger{color:#ff8a6a}.pgbar .small{color:#cfd6da;text-align:center;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgv{position:fixed;inset:0;z-index:20;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.pgimg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}.pgimg img{display:block;max-width:none}.pgbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:#1e2a30;color:#fff}.pgbar .danger{color:#ff8a6a}.pgimg.zm{display:flex;justify-content:center;align-items:flex-start;overflow:hidden;touch-action:none;padding:26px 14px 8px}.zwrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}.pgimg .zwrap img{max-width:100%;max-height:calc(100dvh - 150px);width:auto;height:auto;display:block;pointer-events:none}.withp .zwrap img{max-height:34dvh}.pgimg.zm.zz{display:block;overflow:auto;touch-action:auto;-webkit-overflow-scrolling:touch}.pgimg.zm.zz .zwrap{display:inline-block}.pgimg.zm.zz .zwrap img{max-height:none;max-width:none}.zwrap.pan{touch-action:auto}.zbox{position:absolute;border:2px solid #ff7a3d;background:rgba(255,122,61,.14)}.zbox.draw{border-style:dashed;background:rgba(255,255,255,.15)}.zbox b{position:absolute;left:-2px;top:-21px;background:#ff7a3d;color:#fff;font-size:12px;padding:1px 6px;border-radius:4px}.zbox button{position:absolute;right:-14px;top:-14px;width:28px;height:28px;min-height:0;border-radius:50%;padding:0;background:#fff;color:#c0392b;border:1px solid #c0392b;line-height:1}.zpanel{background:var(--bg);color:var(--ink);padding:10px;max-height:52dvh;overflow:auto}.zpanel textarea{width:100%;min-height:100px;font:inherit;font-size:14px;box-sizing:border-box}.pgbar .small{color:#cfd6da;text-align:center;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th.sel{outline:3px solid var(--acc)}.info{display:block;font-size:12px;color:var(--mut);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--rock);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px}.live b{font:700 20px/1.1 'Barlow Condensed',sans-serif;display:block}.live .small{color:#cfd6da}.lstat{display:flex;gap:12px;font-size:13px;white-space:nowrap}.lstat b{font-size:20px;display:inline;margin-right:2px}
 .steps{display:flex;flex-direction:column;gap:8px}.step{background:var(--card);border-radius:12px}.stepb{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:12px;font-weight:500}.stepb small{display:block;color:var(--mut);font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sdot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}.sdot.ok{background:var(--acc);border-color:var(--acc)}.stepc{padding:0 12px 14px}
@@ -349,9 +349,11 @@ function ocrPrep(img){const c=toCanvas(img,2800),W=c.width,H=c.height,x=c.getCon
     const mid=(a+b)/2,r=runs.map(([u,v])=>[(u+v)/2]).sort((p,q)=>Math.abs(p[0]-mid)-Math.abs(q[0]-mid))[0];
     if(r&&r[0]-a>=W*.28&&b-r[0]>=W*.28){const c0=Math.round(r[0]);split(a,c0);split(c0,b)}else cols.push([a,b])};split(0,W);
   return cols.map(([a,b])=>{const o=document.createElement('canvas');o.width=b-a;o.height=H;o.getContext('2d').drawImage(c,a,0,b-a,H,0,0,b-a,H);return o})}
-async function ocr(id){const d=IMG[id]||await getPitch(id);if(!d)return'';
-  if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/tess/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-  if(!TESS){TESS=await Tesseract.createWorker('fra',1,{workerPath:'lib/tess/worker.min.js',corePath:'lib/tess/core',langPath:'lib/tess/lang',gzip:true,workerBlobURL:false});await TESS.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'})}
+async function tess(){if(!window.Tesseract)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/tess/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+  if(!TESS){TESS=await Tesseract.createWorker('fra',1,{workerPath:'lib/tess/worker.min.js',corePath:'lib/tess/core',langPath:'lib/tess/lang',gzip:true,workerBlobURL:false});await TESS.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'})}return TESS}
+let OCRQ=Promise.resolve();const ocrLock=fn=>{const p=OCRQ.then(fn,fn);OCRQ=p.catch(()=>{});return p};
+async function ocr(id){return ocrLock(()=>ocr0(id))}
+async function ocr0(id){const d=IMG[id]||await getPitch(id);if(!d)return'';await tess();
   const im=await loadImg(d.img),out=[];for(const c of ocrPrep(im)){const r=await TESS.recognize(c);out.push((r.data.text||'').trim())}
   try{await TESS.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:'0123456789.,°S '});for(const c of marginPrep(im)){const r=await TESS.recognize(c);const t=(r.data.text||'').replace(/S/g,'5').replace(/\s*\n\s*/g,' ').trim();if(t)out.push('§COORD '+t)}}catch(e){}
   await TESS.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});return out.filter(Boolean).join('\n\n')}
@@ -361,6 +363,28 @@ function marginPrep(img){const c=toCanvas(img,2800),W=c.width,H=c.height,sw=Math
     const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0;for(let X=0;X<w;X++){r+=g[y*w+X];I[(y+1)*(w+1)+X+1]=I[y*(w+1)+X+1]+r}}const R=30;
     for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(let X=0;X<w;X++){const x0=Math.max(0,X-R),x1=Math.min(w,X+R+1),m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((y1-y0)*(x1-x0)),p=(y*w+X)*4,b=g[y*w+X]<m-15?0:255;d[p]=d[p+1]=d[p+2]=b}}
     ox.putImageData(D,0,0);res.push(o)}return res}
+/* lecture d'une zone dessinée au doigt : un seul bloc, sans découpage en colonnes */
+function zonePrep(im,r,o){o=o||{};const W0=im.naturalWidth||im.width,H0=im.naturalHeight||im.height,sx=r[0]*W0,sy=r[1]*H0,sw=Math.max(1,r[2]*W0),sh=Math.max(1,r[3]*H0);
+  let k=o.k||(sw<600?Math.min(2,700/sw):1);if(sw*sh*k*k>14e6)k=Math.sqrt(14e6/(sw*sh));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
+  const W=c.width,H=c.height,D=x.getImageData(0,0,W,H),d=D.data,g=new Float32Array(W*H);for(let p=0,q=0;q<g.length;p+=4,q++)g[q]=Math.min(d[p],d[p+1],d[p+2]);
+  const hist=new Uint32Array(256);for(let q=0;q<g.length;q++)hist[g[q]|0]++;let acc=0,med=0;for(;med<255&&(acc+=hist[med])<g.length/2;med++);let dk=0,lt=0;for(let v=0;v<256;v++){if(v<med-40)dk+=hist[v];else if(v>med+40)lt+=hist[v]}const inv=lt>dk*1.5;if(inv)for(let q=0;q<g.length;q++)g[q]=255-g[q];
+  if(o.raw){for(let p=0,q=0;q<g.length;p+=4,q++){d[p]=d[p+1]=d[p+2]=g[q]}x.putImageData(D,0,0);return{c,inv}}
+  const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rr=0;for(let X=0;X<W;X++){rr+=g[y*W+X];I[(y+1)*(W+1)+X+1]=I[y*(W+1)+X+1]+rr}}
+  const h=Math.max(10,Math.round(k*W0/60));
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-h),y1=Math.min(H,y+h+1);for(let X=0;X<W;X++){const x0=Math.max(0,X-h),x1=Math.min(W,X+h+1),m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0)),p=(y*W+X)*4,b=g[y*W+X]<m-(o.C||(inv?15:25))?0:255;d[p]=d[p+1]=d[p+2]=b;d[p+3]=255}}
+  x.putImageData(D,0,0);return{c,inv}}
+async function ocrZone(id,r){return ocrLock(async()=>{const d=IMG[id]||await getPitch(id);if(!d)return'';const T=await tess(),im=await loadImg(d.img),{c,inv}=zonePrep(im,r);
+  await T.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});const res=await T.recognize(c);let t=(res.data.text||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+  if(inv&&/^[\dS$.,°"'\s]+$/.test(t))t=t.replace(/[S$]/g,'5');return t})}
+const zonesText=p=>(p.zones||[]).map(z=>z.text).filter(Boolean).join('\n\n');
+function zonePrev(s,t){if(!t.trim())return'<p class="small">Aucun texte lu dans ce cadre. Redessine-le un peu plus large, ou écris le texte toi-même.</p>';const c=coordsOf(t);let h='';
+  if(s&&s.type==='falaise'){const R=parseRoutes(t);h+=R.length?`<p class="small" style="margin:6px 0 2px"><b>${R.length} voie${R.length>1?'s':''} reconnue${R.length>1?'s':''}</b>${R[0].secteur?' · secteur '+esc(R[0].secteur):''}</p><ul class="small" style="margin:0;padding-left:18px">${R.slice(0,15).map(r=>`<li><b>${esc(r.cot)}</b> ${esc(r.nom)}</li>`).join('')}${R.length>15?'<li>…</li>':''}</ul>`:'<p class="small" style="margin:6px 0 2px">Aucune voie reconnue (nom suivi d\'une cotation). Le texte servira quand même aux descriptions.</p>'}
+  if(c)h+=`<p class="small" style="margin:6px 0 0"><b>Position :</b> ${c[0].toFixed(5)}, ${c[1].toFixed(5)}</p>`;return h}
+function pageRoutes(s,p,oldText){if(!s||s.type!=='falaise'||!s.lieu)return{n:0};const site=ensureSite(s);
+  const was=nrm(oldText||'').replace(/ /g,'');site.routes=site.routes.filter(r=>r.pg!==p.id&&!(r.pg==null&&was&&nrm(r.nom).replace(/ /g,'').length>=4&&was.includes(nrm(r.nom).replace(/ /g,''))));
+  let n=0;for(const r of parseRoutes(p.text||''))if(!site.routes.some(x=>nrm(x.nom).replace(/ /g,'')===nrm(r.nom).replace(/ /g,''))){site.routes.push({id:uid(),...r,pg:p.id});n++}
+  if(!site.pages.includes(p.id))site.pages.push(p.id);return{n,site}}
 
 const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
@@ -380,8 +404,14 @@ function pagesCard(s,bare){const P=s.pages||[],auto=s.voies.some(v=>v.infoAuto)|
     <button style="width:100%;margin-top:10px" data-act="fill" data-v="${s.id}">Remplir les voies depuis le topo</button><p class="small" style="margin:4px 0 0">Lit le texte des pages (photo : lecture automatique, peut prendre une minute), cherche le nom de chaque voie de la séance et copie sa description dans la voie. Les infos que tu as modifiées à la main ne sont pas remplacées.</p>${auto?`<button class="ghost danger" data-act="clearfill" data-v="${s.id}">Effacer le remplissage automatique</button>`:''}`+catalogList(s):'<p class="small">Ajoute les pages utiles du topo du site : photo de la falaise avec le tracé des voies, description des voies… Tu pourras y découper le schéma d\'une voie pour son topo, et remplir les voies avec leur description.</p>'}
   <div class="row2" style="margin-top:10px"><label class="drop" style="margin:0"><input type="file" id="pgcam" accept="image/*" capture="environment">Prendre une photo du topo</label><label class="drop" style="margin:0"><input type="file" id="pgfile" accept="image/*,application/pdf,.pdf" multiple>Ajouter un PDF ou des images</label></div>${bare?'':'</section>'}`}
 function vPage(){const s=S.sessions[ui.pg.s],P=(s&&s.pages)||[],i=ui.pg.i,p=P[i];if(!p){ui.pg=null;return''}const d=IMG[p.id];
-  return`<div class="pgv"><div class="pgbar"><button data-act="pgclose">← Fermer</button><span class="small">${i+1} / ${P.length} · ${esc(p.name)}</span><button data-act="pgzoom">${ui.pg.z?'Ajuster':'Zoom'}</button></div>
-  <div class="pgimg">${d?`<img src="${esc(d.img)}" alt="${esc(p.name)}" style="width:${ui.pg.z?'250%':'100%'}">`:'<p class="small" style="color:#fff;padding:20px">Chargement…</p>'}${p.text?`<details style="background:var(--bg);color:var(--ink);padding:10px"><summary>Texte lu sur la page</summary><p class="small" style="white-space:pre-wrap">${esc(p.text)}</p><button class="ghost danger" data-act="pgclrtxt">Effacer ce texte (il sera relu)</button></details>`:''}</div>
+  if(ui.pg.zm){const Z=p.zones||[],zr=ui.pg.zr,box=(r,inner,cl)=>`<div class="zbox${cl||''}" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%">${inner||''}</div>`;
+    return`<div class="pgv"><div class="pgbar"><button data-act="zmode">← Terminer</button><span class="small">${zr?'Zone '+(Z.length+1):ui.pg.pan?'Fais glisser pour te déplacer':'Dessine un cadre autour du texte'}</span>${zr?'':`${(ui.pg.zz||1)>1?`<button data-act="zpan">${ui.pg.pan?'✎ Dessiner':'✋ Déplacer'}</button>`:''}<button data-act="zzoom" aria-label="Zoom">×${ui.pg.zz||1}</button>`}</div>
+    <div class="pgimg zm${zr?' withp':''}${(ui.pg.zz||1)>1?' zz':''}" id="zscroll">${d?`<div class="zwrap${ui.pg.pan&&!zr?' pan':''}" id="zwrap"><img src="${esc(d.img)}" alt="${esc(p.name)}"${(ui.pg.zz||1)>1?` style="width:calc(${ui.pg.zz*100}vw - 28px)"`:''}>${Z.map((z,k)=>box(z.r,`<b>${k+1}</b>${zr?'':`<button data-act="zdel" data-v="${k}" aria-label="Retirer la zone ${k+1}">×</button>`}`)).join('')}${zr?box(zr.r,'',' draw'):''}<div class="zbox draw" id="zdraw" style="display:none"></div></div>`:'<p class="small" style="color:#fff;padding:20px">Chargement…</p>'}</div>
+    ${zr?`<div class="zpanel">${zr.busy?'<p class="small">Lecture de la zone…</p>':`<label for="zt" class="small">Texte lu (corrige-le si besoin)</label><textarea id="zt">${esc(zr.text)}</textarea><div id="zprev">${zonePrev(s,zr.text)}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="ghost" data-act="zcancel">Annuler</button><button data-act="zok">Valider la zone</button></div>`}</div>`
+    :`<div class="pgbar"><span class="small" style="white-space:normal;text-align:left">${Z.length?`${Z.length} zone${Z.length>1?'s':''} : le texte de la page = tes zones, dans l'ordre. `:''}Un cadre par bloc de texte : une colonne de voies, le titre du secteur, les coordonnées…</span></div>`}</div>`}
+  return`<div class="pgv"><div class="pgbar"><button data-act="pgclose">← Fermer</button><span class="small">${i+1} / ${P.length} · ${esc(p.name)}</span><button data-act="zmode">Lire une zone</button><button data-act="pgzoom">${ui.pg.z?'Ajuster':'Zoom'}</button></div>
+  <div class="pgimg">${d?`<img src="${esc(d.img)}" alt="${esc(p.name)}" style="width:${ui.pg.z?'250%':'100%'}">`:'<p class="small" style="color:#fff;padding:20px">Chargement…</p>'}${p.text?`<details style="background:var(--bg);color:var(--ink);padding:10px"><summary>Texte lu sur la page${p.zones&&p.zones.length?` (${p.zones.length} zone${p.zones.length>1?'s':''})`:''}</summary><p class="small" style="white-space:pre-wrap">${esc(p.text)}</p><button class="ghost danger" data-act="pgclrtxt">${p.zones&&p.zones.length?'Effacer le texte et les zones (la page sera relue)':'Effacer ce texte (il sera relu)'}</button></details>`:''}</div>
   <div class="pgbar"><button data-act="pgnav" data-v="-1" ${i?'':'disabled'}>‹ Précédente</button><button class="ghost danger" data-act="pgdel">Supprimer</button><button data-act="pgnav" data-v="1" ${i<P.length-1?'':'disabled'}>Suivante ›</button></div></div>`}
 let pgLoading=false;
 async function loadPages(){if(pgLoading)return;const ids=[];for(const s of Object.values(S.sessions))for(const p of s.pages||[])if(!IMG[p.id]&&document.querySelector(`[data-s="${s.id}"]`))ids.push(p.id);
@@ -410,7 +440,7 @@ async function loadMots(){if(MOTS)return;try{const t=await(await fetch('lib/fr-m
 function segWord(w){const W=nrm(w).replace(/ /g,'');if(!MOTS||!MOTS.size||W.length<8||MOTS.has(W)||w!==w.toUpperCase())return w;const n=W.length,cost=[0],bk=[0];
   for(let i=1;i<=n;i++){let bc=1e9,bj=i-1;for(let j=Math.max(0,i-20);j<i;j++){const s=W.slice(j,i),c=cost[j]+(MOTS.has(s)?Math.log((MOTS.get(s)+1)*10.3):(s.length===1?40:1e9));if(c<bc){bc=c;bj=j}}cost[i]=bc;bk[i]=bj}
   if(cost[n]>=1e8)return w;const parts=[];for(let i=n;i>0;i=bk[i])parts.unshift(W.slice(bk[i],i));
-  const ok=parts.length>1&&parts.every(p=>SHORT.has(p)||(p.length>=3&&MOTS.get(p)<20000));return ok?parts.join(' ').toUpperCase():w}
+  const ok=parts.length>1&&parts[parts.length-1].length>=3&&parts.every(p=>SHORT.has(p)||(p.length>=3&&MOTS.get(p)<20000));return ok?parts.join(' ').toUpperCase():w}
 const SHORT=new Set('a y ya de du la le les un une en au aux et ce ca sa se ne me te on il je tu ma ta mon ton son mes tes ses des par pour sur pas va vu ni or si qui que'.split(' '));
 const GTOK=/(^|[\s(|_])([3-9TGS])([abcABCeE])(\s?[+*'’†"t]?)(?=$|[\s.,;:)|_])/g;
 const fixG=(a,b,c)=>({T:'7',G:'6',S:'5'}[a]||a)+(/[eE]/.test(b)?'c':b.toLowerCase())+(c&&c.trim()?'+':'');
@@ -442,7 +472,7 @@ function topoStrip(s){const P=s.pages||[];if(!P.length)return'';const site=siteO
 let catBusy=false;
 async function buildCatalog(s,quiet){if(!s||s.type!=='falaise'||catBusy)return;const P=s.pages||[];if(!P.length)return;catBusy=true;
   try{for(const p of P)if(!p.text){toast('Lecture du topo : '+p.name+'… (environ 1 min)');try{p.text=await ocr(p.id);p.ocr=true}catch(e){p.text=''}}
-    await loadMots();const found=P.flatMap(p=>parseRoutes(p.text));S.cfg.sites=S.cfg.sites||{};const k=siteKey(s.lieu),site=S.cfg.sites[k]||{lieu:s.lieu,routes:[],pages:[]};
+    await loadMots();const found=P.flatMap(p=>parseRoutes(p.text).map(r=>({...r,pg:p.id})));S.cfg.sites=S.cfg.sites||{};const k=siteKey(s.lieu),site=S.cfg.sites[k]||{lieu:s.lieu,routes:[],pages:[]};
     let add=0;for(const r of found)if(!site.routes.some(x=>nrm(x.nom).replace(/ /g,'')===nrm(r.nom).replace(/ /g,''))){site.routes.push({id:uid(),...r});add++}
     for(const p of P)if(!site.pages.includes(p.id))site.pages.push(p.id);
     let located=false;for(const p of P){const c=coordsOf(p.text);if(!c)continue;site.secteurs=site.secteurs||{};const secs=[...new Set(parseRoutes(p.text).map(r=>r.secteur))];
@@ -454,7 +484,7 @@ function imgUsed(id,exceptS){for(const x of Object.values(S.sessions))if(x.id!==
 function onbCard(s){const site=siteOf(s),n=site?site.routes.length:0,P=s.pages||[];
   const man=isManual(s);if(s.type!=='falaise'||s.onbDone||(P.length&&(n||man)))return'';
   return`<section class="card" style="border:2px solid var(--acc)"><h2>Topo du site</h2><div class="seg" style="margin-bottom:10px"><button data-act="tmode" data-v="manuel" class="${man?'on':''}">Saisie manuelle</button><button data-act="tmode" data-v="auto" class="${man?'':'on'}">Lire les voies du topo</button></div>${site&&site.pages.length&&!P.length?`<p>Tu as déjà un topo pour ${esc(s.lieu)} : ${n} voie${n>1?'s':''} connue${n>1?'s':''}.</p><button class="big" style="margin-top:6px" data-act="reusetopo">Reprendre ce topo</button>`:`<p class="small">${man?'Ajoute le topo pour l\'avoir sous la main pendant la séance ; tu saisis toi-même les noms et cotations.':'Photographie le topo (ou ajoute le PDF) : l\'appli essaie d\'y lire les noms et cotations des voies, que tu n\'auras plus qu\'à toucher. Ça dépend beaucoup de la mise en page du topo : tu peux repasser en saisie manuelle à tout moment.'}</p>`}
-  ${P.length&&!n?`<p class="small">${catBusy?'Lecture du topo en cours…':'Aucune voie reconnue pour l\'instant. Tu peux ajouter une autre page, ou passer.'}</p>`:''}
+  ${P.length&&!n?`<p class="small">${catBusy?'Lecture du topo en cours…':'Aucune voie reconnue pour l\'instant. Ouvre la page et touche « Lire une zone » pour entourer la liste des voies, ajoute une autre page, ou passe.'}</p>`:''}
   <div class="row2" style="margin-top:10px"><label class="drop" style="margin:0"><input type="file" id="pgcam" accept="image/*" capture="environment">Prendre une photo du topo</label><label class="drop" style="margin:0"><input type="file" id="pgfile" accept="image/*,application/pdf,.pdf" multiple>Ajouter un PDF ou des images</label></div>
   <div class="row" style="justify-content:center"><button class="ghost" data-act="onbskip">Passer : je n'ai pas de topo</button></div></section>`}
 function routeChips(s,d){const site=siteOf(s);if(isManual(s)||!site||!site.routes.length)return'';const ds=nrm(d.secteur);
@@ -463,7 +493,7 @@ function routeChips(s,d){const site=siteOf(s);if(isManual(s)||!site||!site.route
   return`<label>Voies du topo${sameSec?' · '+esc(d.secteur):''} <span class="small">(${R0.length})</span></label>${!sameSec&&secs.length>1?`<div class="row" style="margin-bottom:6px">${secs.map(x=>`<button class="chip" data-act="rsec" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
   <div class="rchips">${R0.slice(0,60).map(r=>`<button class="chip${nrm(d.nom)===nrm(r.nom)?' on':''}" data-act="rt" data-v="${r.id}"><b class="cot">${esc(r.cot)}</b> ${esc(r.nom)}${done.has(nrm(r.nom))?' ✓':''}</button>`).join('')}</div>`}
 function catalogList(s){const site=siteOf(s);if(!site||!site.routes.length||s.type!=='falaise')return'';
-  return`<details style="margin-top:12px"><summary><b>Voies reconnues dans le topo (${site.routes.length})</b></summary><p class="small">Corrige les noms ou cotations mal lus, retire les lignes parasites (×).</p><ul class="list">${site.routes.map(r=>`<li class="rl"><select class="r_cot" data-r="${r.id}" aria-label="Cotation">${gOpts(r.cot)}</select><input class="r_nom" data-r="${r.id}" value="${esc(r.nom)}" aria-label="Nom de la voie"><button class="ghost danger" data-act="rdel" data-v="${r.id}" aria-label="Retirer ${esc(r.nom)}">×</button></li>`).join('')}</ul>
+  return`<details style="margin-top:12px"><summary><b>Voies reconnues dans le topo (${site.routes.length})</b></summary><p class="small">Corrige les noms ou cotations mal lus, retire les lignes parasites (×). Lecture ratée sur une page ? Ouvre-la et touche « Lire une zone » pour entourer toi-même chaque bloc de texte.</p><ul class="list">${site.routes.map(r=>`<li class="rl"><select class="r_cot" data-r="${r.id}" aria-label="Cotation">${gOpts(r.cot)}</select><input class="r_nom" data-r="${r.id}" value="${esc(r.nom)}" aria-label="Nom de la voie"><button class="ghost danger" data-act="rdel" data-v="${r.id}" aria-label="Retirer ${esc(r.nom)}">×</button></li>`).join('')}</ul>
   <div class="row"><button data-act="rebuild" data-v="${s.id}">Relire le topo</button><button class="ghost danger" data-act="rclear" data-v="${s.id}">Vider la liste</button></div></details>`}
 
 
@@ -565,7 +595,7 @@ function vSalle(){return`<h2>Ma salle</h2><label for="c_salle">Nom de la salle</
 function render(){const a=$('app');const y=scrollY;SATS={};
   a.innerHTML=(ui.topo?vTopo():ui.view==='historique'?vHist():ui.view==='progres'?vProg():ui.view==='salle'?vSalle():vSeance())+(ui.pg?vPage():'')+(ui.pick?vPick():'')+(ui.confirm?`<div class="mask"><div class="card"><p>${esc(ui.confirm.msg)}</p><div class="row" style="justify-content:flex-end"><button data-act="no">Annuler</button><button class="danger" data-act="yes">${esc(ui.confirm.ok||'Supprimer')}</button></div></div></div>`:'');
   for(const n of document.querySelectorAll('nav a'))n.classList.toggle('on',n.dataset.v===ui.view);
-  if(ui.topo)drawTopo();else{if(ui.view==='progres')drawChart();drawTrace();}drawSats();{const cs=ui.topo?null:(ui.view==='historique'?S.sessions[ui.sel]:ui.view==='seance'?cur():null),t=cs&&cs.type==='falaise'?siteOf(cs):null;if(t&&t.pos&&t.heading==null)faceHeading(t,saveCfg)}loadPages();document.body.style.overflow=(ui.pg||ui.pick)?'hidden':'';tick();scrollTo(0,y)}
+  if(ui.topo)drawTopo();else{if(ui.view==='progres')drawChart();drawTrace();}drawSats();{const cs=ui.topo?null:(ui.view==='historique'?S.sessions[ui.sel]:ui.view==='seance'?cur():null),t=cs&&cs.type==='falaise'?siteOf(cs):null;if(t&&t.pos&&t.heading==null)faceHeading(t,saveCfg)}{const sc=$('zscroll');if(sc&&ui.pg){if(ui.pg.zf){const f=ui.pg.zf;ui.pg.zf=null;const im=sc.querySelector('img');const go=()=>{sc.scrollLeft=f[0]*sc.scrollWidth-sc.clientWidth/2;sc.scrollTop=f[1]*sc.scrollHeight-sc.clientHeight/2};if(im&&!im.complete)im.onload=go;else go()}else if(ui.pg.zs){sc.scrollLeft=ui.pg.zs[0];sc.scrollTop=ui.pg.zs[1]}sc.onscroll=()=>{ui.pg.zs=[sc.scrollLeft,sc.scrollTop]}}}loadPages();document.body.style.overflow=(ui.pg||ui.pick)?'hidden':'';tick();scrollTo(0,y)}
 
 let ro=null;
 function drawChart(){const s=$('chart');if(!s)return;const vs=allV(ui.filt);
@@ -610,7 +640,17 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'finish':ui.confirm={msg:`Terminer la séance ? (${s.voies.length} voie${s.voies.length>1?'s':''}) Tu arriveras sur le bilan, où tu pourras encore tout compléter.`,ok:'Terminer',do:()=>{s.fin=true;s.enCours=null;saveS(s);ui.sel=s.id;ui.acc=null;ui.last=null;location.hash='historique';scrollTo(0,0)}};break;
   case'acc':ui.acc=ui.acc===v?null:v;ui.copyTxt=null;break;
   case'clearfill':ui.confirm={msg:'Effacer les descriptions remplies automatiquement et le texte lu sur les photos ? (Tes infos écrites à la main sont gardées.)',ok:'Effacer',do:()=>{const ss=S.sessions[v];for(const x of ss.voies)if(x.infoAuto){delete x.info;delete x.infoAuto}for(const p of ss.pages||[])if(p.ocr){delete p.text;delete p.ocr}saveS(ss);toast('Remplissage effacé')}};break;
-  case'pgclrtxt':{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i];delete p.text;delete p.ocr;saveS(ss);toast('Texte effacé');break}
+  case'pgclrtxt':{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i];if(p.zones&&p.zones.length){const old=p.text;p.text='';pageRoutes(ss,p,old);saveCfg();delete p.zones}delete p.text;delete p.ocr;saveS(ss);toast('Texte effacé');break}
+  case'zmode':ui.pg.zm=!ui.pg.zm;ui.pg.zr=null;ui.pg.z=false;ui.pg.zz=1;ui.pg.pan=false;ui.pg.zs=null;if(ui.pg.zm&&!S.cfg.zoneTip){S.cfg.zoneTip=1;saveCfg();toast('Trace un cadre au doigt autour d\'un bloc de texte')}break;
+  case'zcancel':ui.pg.zr=null;break;
+  case'zzoom':{const sc=$('zscroll'),fx=sc?(sc.scrollLeft+sc.clientWidth/2)/Math.max(1,sc.scrollWidth):.5,fy=sc?(sc.scrollTop+sc.clientHeight/2)/Math.max(1,sc.scrollHeight):.5;ui.pg.zz=(ui.pg.zz||1)%3+1;ui.pg.pan=ui.pg.zz>1;ui.pg.zf=[fx,fy];break}
+  case'zpan':ui.pg.pan=!ui.pg.pan;break;
+  case'zok':{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i],zr=ui.pg.zr;if(!zr||zr.busy)break;const t=($('zt')?$('zt').value:zr.text).trim();ui.pg.zr=null;if(!t){toast('Zone vide : rien à garder');break}
+    const old=p.text||'',first=!(p.zones&&p.zones.length);p.zones=(p.zones||[]).concat({r:zr.r,text:t});p.text=zonesText(p);delete p.ocr;p.zt=true;
+    const{n}=pageRoutes(ss,p,first?old:'');const c=coordsOf(t);let msg=`Zone ${p.zones.length} gardée`+(ss.type==='falaise'?` · ${n} voie${n>1?'s':''} ajoutée${n>1?'s':''}`:'');
+    if(c&&ss.type==='falaise'&&ss.lieu){const st=ensureSite(ss);st.secteurs=st.secteurs||{};const sc=(parseRoutes(p.text)[0]||{}).secteur||'';st.secteurs[sc]={pos:c};if(st.posSrc!=='manuel'||!st.pos){st.pos=c;st.posSrc='topo';delete st.heading;delete st._hd;delete st._hdt;msg+=' · position enregistrée'}}
+    saveS(ss);saveCfg();toast(msg);break}
+  case'zdel':{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i];p.zones.splice(+v,1);const old=p.text;if(p.zones.length){p.text=zonesText(p)}else{p.text='';pageRoutes(ss,p,old);delete p.text;delete p.zones;delete p.zt}if(p.zones)pageRoutes(ss,p,'');saveS(ss);saveCfg();toast(p.zones?'Zone retirée':'Plus de zone : la page sera relue automatiquement');break}
   case'reopen':{ui.acc=null;const o=cur();if(o&&o.id!==v){o.fin=true;saveS(o)}const ss=S.sessions[v];ss.fin=false;saveS(ss);location.hash='seance';return}
   case'copy':{const txt=strava(S.sessions[v]);ui.copyTxt=null;navigator.clipboard.writeText(txt).then(()=>toast('Copié : colle-le dans la description Strava')).catch(()=>{ui.copyTxt=txt;render()});return}
   case'opens':ui.sel=v;ui.edit=null;ui.acc=null;scrollTo(0,0);break;
@@ -648,7 +688,7 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'pgopen':ui.pg={s:b.dataset.s,i:+v,z:false};break;
   case'pgclose':ui.pg=null;break;
   case'pgzoom':ui.pg.z=!ui.pg.z;break;
-  case'pgnav':ui.pg.i+=+v;ui.pg.z=false;break;
+  case'pgnav':ui.pg.i+=+v;ui.pg.z=false;ui.pg.zm=false;ui.pg.zr=null;break;
   case'pgdel':ui.confirm={msg:'Retirer cette page du topo de la séance ?',do:()=>{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i];ss.pages.splice(ui.pg.i,1);IDB.del('img:'+p.id);saveS(ss);if(!ss.pages.length)ui.pg=null;else ui.pg.i=Math.min(ui.pg.i,ss.pages.length-1)}};break;
   case'tppage':{const d=IMG[v];if(!d)break;loadImg(d.img).then(im=>{const ed=ui.topo.ed;ed.src=toCanvas(im,1800);const W=ed.src.width,H=ed.src.height;ed.C=[[W*.3,H*.2],[W*.7,H*.2],[W*.7,H*.8],[W*.3,H*.8]];ed.w=null;ed.step='corners';render()});return}
   case'tmode':{const cs=curS();const man=v==='manuel';cs.manual=man;S.cfg.topoMode=man?'manuel':'auto';saveCfg();saveS(cs);if(!man&&(cs.pages||[]).length&&!(siteOf(cs)||{routes:[]}).routes.length){buildCatalog(cs);return}break}
@@ -666,11 +706,21 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'no':ui.confirm=null;break;
   }render()}
 
+let ZD=null;
+document.addEventListener('pointerdown',e=>{const w=e.target.closest&&e.target.closest('#zwrap');if(!w||!ui.pg||!ui.pg.zm||ui.pg.zr||ui.pg.pan||e.target.closest('button'))return;e.preventDefault();
+  const R=w.getBoundingClientRect();ZD={R,x:(e.clientX-R.left)/R.width,y:(e.clientY-R.top)/R.height,id:e.pointerId};try{w.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!ZD||e.pointerId!==ZD.id)return;e.preventDefault();const cl=v=>Math.max(0,Math.min(1,v)),x=cl((e.clientX-ZD.R.left)/ZD.R.width),y=cl((e.clientY-ZD.R.top)/ZD.R.height);
+  ZD.r=[Math.min(x,ZD.x),Math.min(y,ZD.y),Math.abs(x-ZD.x),Math.abs(y-ZD.y)];const b=$('zdraw');if(b){b.style.display='block';b.style.left=ZD.r[0]*100+'%';b.style.top=ZD.r[1]*100+'%';b.style.width=ZD.r[2]*100+'%';b.style.height=ZD.r[3]*100+'%'}});
+function zEnd(e){if(!ZD||e.pointerId!==ZD.id)return;const r=ZD.r;ZD=null;if(!r||r[2]*r[3]<.0008||r[2]<.02||r[3]<.01){const b=$('zdraw');if(b)b.style.display='none';return}
+  const pg=ui.pg,s=S.sessions[pg.s],p=s.pages[pg.i];pg.zr={r,busy:true};render();
+  (async()=>{let t='';try{if(s.type==='falaise')await loadMots();t=await ocrZone(p.id,r)}catch(err){toast('Lecture impossible : '+(err&&err.message||err))}if(ui.pg===pg&&pg.zr&&pg.zr.r===r){pg.zr.text=t;pg.zr.busy=false;render()}})()}
+document.addEventListener('pointerup',zEnd);document.addEventListener('pointercancel',zEnd);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();act(b.dataset.act,b.dataset.v,b)}});
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
   if(id==='d_secteur')ui.draft.secteur=t.value;else if(id==='d_sous')ui.draft.sous=t.value;else if(id==='d_murnum')ui.draft.murNum=t.value;else if(id==='d_nom')ui.draft.nom=t.value;else if(id==='d_cot')ui.draft.cot=t.value;else if(id==='n_lieu')ui.newLieu=t.value;
   else if(id==='s_notes'){const s=ui.view==='historique'?S.sessions[ui.sel]:cur();if(s){s.notes=t.value;saveS(s)}}
   else if(id==='c_salle'){S.cfg.salle=t.value;saveCfg()}
+  else if(id==='zt'&&ui.pg&&ui.pg.zr){ui.pg.zr.text=t.value;const pv=$('zprev');if(pv)pv.innerHTML=zonePrev(S.sessions[ui.pg.s],t.value)}
   else if(t.classList.contains('r_nom')||t.classList.contains('r_cot')){const ss=curS(),site=siteOf(ss),r=site&&site.routes.find(x=>x.id===t.dataset.r);if(r){r[t.classList.contains('r_nom')?'nom':'cot']=t.value;saveCfg()}}
   else if(t.classList.contains('m_num')||t.classList.contains('m_sec')){const m=S.cfg.murs.find(m=>m.id===t.dataset.m);if(m){m[t.classList.contains('m_num')?'num':'secteur']=t.value;saveCfg()}}
   else if(id==='ed_h'||id==='ed_w'){const ed=ui.topo&&ui.topo.ed;if(ed)ed[id==='ed_h'?'h':'w']=t.value.replace(',','.')}
