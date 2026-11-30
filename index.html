@@ -67,7 +67,7 @@ button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:1p
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--rock);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav a{color:#cfd6da;text-decoration:none;text-align:center;padding:14px 4px;font:600 17px 'Barlow Condensed',sans-serif;min-height:56px}
 nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
-.mask{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px;z-index:9}
+.mask{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px;z-index:30}
 .mask .card{max-width:420px;width:100%}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
@@ -85,6 +85,8 @@ nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
 .mo{font-size:12px;color:var(--mut);font-weight:500;margin-left:6px;white-space:nowrap}
 .sat{position:relative;height:280px;overflow:hidden;border-radius:10px;background:#55605a;margin-top:6px}.sat img{position:absolute;width:256px;height:256px;max-width:none;user-select:none}.sat svg{position:absolute;inset:0;width:100%;height:100%}.sat .attr{position:absolute;right:4px;bottom:2px;font-size:10px;color:#fff;text-shadow:0 0 3px #000}
 .last{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;background:var(--bg);border-radius:10px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.th{display:flex;flex-direction:column;gap:4px;padding:4px;min-height:0;border-radius:8px;font-weight:500;font-size:12px;text-align:left}.th img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px;background:var(--line)}.th span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgv{position:fixed;inset:0;z-index:20;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.pgimg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}.pgimg img{display:block;max-width:none}.pgbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:#1e2a30;color:#fff}.pgbar .danger{color:#ff8a6a}.pgbar .small{color:#cfd6da;text-align:center;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><h1>Carnet de grimpe</h1><span id="st">Chargement…</span></header>
@@ -234,7 +236,7 @@ function vTopo(){const T=ui.topo,m=TP[T.key]||{pitches:[]},ed=T.ed;
   if(!ed&&m.pos)h+=`<h3>Situation</h3>${satHtml('sat-tp',{line:[],pins:[{la:m.pos[0],lo:m.pos[1],k:''}]})}<p class="small">Position de la montre quand tu as noté la voie (précision 5 à 20 m).</p>`;
   if(ed){const n=ed.idx+1;h+=`<section class="card"><h2>Longueur ${n}</h2>`;
     if(ed.step==='photo')h+=`<div class="row2"><div><label for="ed_h">Hauteur de la longueur (m)</label><input id="ed_h" inputmode="decimal" value="${esc(ed.h)}"></div><div><label for="ed_cot">Cotation</label><select id="ed_cot">${gOpts(ed.cot)}</select></div></div>
-      <label class="drop" style="margin-top:14px"><input type="file" id="tpfile" accept="image/*">Choisir la photo (topo ou photo de la paroi)</label><p class="small">Le recadrage se fait à l'étape suivante. Une photo de topo avec plusieurs voies convient : tu ne gardes que la zone de ta voie.</p>`;
+      <label class="drop" style="margin-top:14px"><input type="file" id="tpfile" accept="image/*">Choisir la photo (topo ou photo de la paroi)</label><p class="small">Le recadrage se fait à l'étape suivante. Une photo de topo avec plusieurs voies convient : tu ne gardes que la zone de ta voie.</p>${(()=>{const P=((S.sessions[T.sid]||{}).pages)||[];return P.length?`<label>Ou prendre une page du topo de la séance</label><div class="thumbs">${P.map(p=>`<button class="th" data-act="tppage" data-v="${p.id}">${IMG[p.id]?`<img src="${esc(IMG[p.id].img)}" alt="">`:'<span class="small">…</span>'}<span>${esc(p.name)}</span></button>`).join('')}</div>`:''})()}`;
     else if(ed.step==='corners')h+=`<p class="small">Fais glisser les 4 points orange sur les coins d'une zone qui serait <b>rectangulaire en vrai</b> autour de ta longueur : en haut, le relais ; en bas, le départ. La photo sera remise de face.</p><canvas id="cv" class="cv"></canvas>
       <div class="row2"><div><label for="ed_h">Hauteur de la zone (m)</label><input id="ed_h" inputmode="decimal" value="${esc(ed.h)}"></div><div><label for="ed_w">Largeur (m)</label><input id="ed_w" inputmode="decimal" value="${esc(ed.w??'')}" placeholder="auto ≈ ${autoW(ed)}"></div></div>
       <button class="big" data-act="tpwarp">Redresser</button><div class="row" style="justify-content:center"><button class="ghost" data-act="tpskip">Garder la photo telle quelle</button></div>`;
@@ -297,7 +299,35 @@ function posOf(s,v){const T=s.trace;if(!T||!v.tS||!T.pts||!T.pts.length||T.pts[0
   if(rel<-600||rel>(T.end-T.start)/1e3+1800)return null;let p=T.pts[0];for(const q of T.pts){if(q[2]<=rel)p=q;else break}return[p[0],p[1]]}
 function openTopo(sid,vid){const ss=S.sessions[sid],x=findV(sid,vid);if(!x)return;const key=tkey(ss,x),pos=posOf(ss,x),sec=[x.secteur,x.sous].filter(Boolean).join(' › ');
   if(pos){const m=TP[key]||{key,nom:x.nom,lieu:ss.lieu,secteur:sec,pitches:[]};if(!m.pos){m.pos=pos;saveTopo(m)}}
-  ui.topo={key,nom:x.nom||(x.couleur?x.couleur+' '+x.cot:''),cot:x.cot,lieu:ss.lieu,secteur:sec,ed:null};scrollTo(0,0)}
+  ui.topo={key,sid,nom:x.nom||(x.couleur?x.couleur+' '+x.cot:''),cot:x.cot,lieu:ss.lieu,secteur:sec,ed:null};scrollTo(0,0)}
+
+
+/* ---------- topo numérisé de la séance ---------- */
+async function imgDoc(src){const i=await loadImg(src);let c=toCanvas(i,1800),q=.8,d;
+  for(let n=0;n<8;n++){d=c.toDataURL('image/jpeg',q);if(d.length<520000)break;if(q>.55)q-=.1;else c=toCanvas(c,Math.round(Math.max(c.width,c.height)*.8))}
+  return{img:d,ar:+(c.height/c.width).toFixed(4)}}
+async function addPages(files){const s=ui.view==='historique'?S.sessions[ui.sel]:cur();if(!s||!files.length)return;s.pages=s.pages||[];let n=0;
+  for(const f of files){try{
+    if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){toast('Lecture du PDF…');const pdfjs=await import('./lib/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.mjs';
+      const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise,N=Math.min(doc.numPages,40);
+      for(let p=1;p<=N;p++){const pg=await doc.getPage(p),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1800/Math.max(v1.width,v1.height)}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const d=await imgDoc(c.toDataURL('image/png')),id=uid();await IDB.set('img:'+id,d);IMG[id]=d;s.pages.push({id,name:f.name.replace(/\.pdf$/i,'')+' p.'+p});n++;toast('Page '+p+' / '+N)}
+      if(doc.numPages>40)toast('Seules les 40 premières pages sont importées')}
+    else{const u=URL.createObjectURL(f),d=await imgDoc(u);URL.revokeObjectURL(u);const id=uid();await IDB.set('img:'+id,d);IMG[id]=d;s.pages.push({id,name:f.name.replace(/\.[a-z]+$/i,'')});n++}
+  }catch(e){toast('Fichier illisible : '+f.name)}}
+  saveS(s);toast(n+' page'+(n>1?'s':'')+' ajoutée'+(n>1?'s':''));render()}
+function pagesCard(s){const P=s.pages||[];
+  return`<section class="card"><h2>Topo de la séance</h2>${P.length?`<div class="thumbs">${P.map((p,i)=>`<button class="th" data-act="pgopen" data-v="${i}" data-s="${s.id}" aria-label="Ouvrir ${esc(p.name)}">${IMG[p.id]?`<img src="${esc(IMG[p.id].img)}" alt="">`:'<span class="small">…</span>'}<span>${esc(p.name)}</span></button>`).join('')}</div>`:'<p class="small">Ajoute les pages du topo du site (photos, scans ou PDF) pour les avoir sous la main pendant la séance. Tu pourras aussi y découper le schéma d\'une voie pour son topo.</p>'}
+  <label class="drop" style="margin-top:10px"><input type="file" id="pgfile" accept="image/*,application/pdf,.pdf" multiple>Ajouter des pages (photos, images ou PDF)</label></section>`}
+function vPage(){const s=S.sessions[ui.pg.s],P=(s&&s.pages)||[],i=ui.pg.i,p=P[i];if(!p){ui.pg=null;return''}const d=IMG[p.id];
+  return`<div class="pgv"><div class="pgbar"><button data-act="pgclose">← Fermer</button><span class="small">${i+1} / ${P.length} · ${esc(p.name)}</span><button data-act="pgzoom">${ui.pg.z?'Ajuster':'Zoom'}</button></div>
+  <div class="pgimg">${d?`<img src="${esc(d.img)}" alt="${esc(p.name)}" style="width:${ui.pg.z?'250%':'100%'}">`:'<p class="small" style="color:#fff;padding:20px">Chargement…</p>'}</div>
+  <div class="pgbar"><button data-act="pgnav" data-v="-1" ${i?'':'disabled'}>‹ Précédente</button><button class="ghost danger" data-act="pgdel">Supprimer</button><button data-act="pgnav" data-v="1" ${i<P.length-1?'':'disabled'}>Suivante ›</button></div></div>`}
+let pgLoading=false;
+async function loadPages(){if(pgLoading)return;const ids=[];for(const s of Object.values(S.sessions))for(const p of s.pages||[])if(!IMG[p.id]&&document.querySelector(`[data-s="${s.id}"]`))ids.push(p.id);
+  if(ui.pg){const s=S.sessions[ui.pg.s],p=s&&s.pages&&s.pages[ui.pg.i];if(p&&!IMG[p.id])ids.push(p.id)}
+  if(ui.topo&&ui.topo.ed&&ui.topo.ed.step==='photo'&&ui.topo.sid){for(const p of (S.sessions[ui.topo.sid]||{}).pages||[])if(!IMG[p.id])ids.push(p.id)}
+  if(!ids.length)return;pgLoading=true;for(const id of ids)await getPitch(id);pgLoading=false;render()}
 
 /* ---------- vues ---------- */
 const gOpts=sel=>G.map(g=>`<option${g===sel?' selected':''}>${g}</option>`).join('');
@@ -327,10 +357,10 @@ function vSeance(){const s=cur();
     h+=`<div class="row2"><div><label for="d_nom">${sal?'Voie (couleur ou nom)':'Voie'}</label><input id="d_nom" list="l_nom" value="${esc(d.nom)}"><datalist id="l_nom">${noms.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_cot">Cotation</label><select id="d_cot">${gOpts(d.cot)}</select></div></div>
       <div class="seg" style="margin-top:10px"><button data-act="moul" data-v="0" class="${d.moul?'':'on'}">En tête</button><button data-act="moul" data-v="1" class="${d.moul?'on':''}">Moulinette</button></div>
       <label>Résultat : touche pour ajouter la voie</label>${resBtns('resdirect')}${(()=>{const lv=ui.last&&ui.last.s===s.id&&s.voies.find(x=>x.id===ui.last.v);return lv?`<div class="last"><span class="small">Ajoutée : ${esc(lv.nom||'Sans nom')} ${esc(lv.cot)}</span><button data-act="topov" data-v="${lv.id}" data-s="${s.id}">Ajouter une photo</button></div>`:''})()}<div class="row" style="justify-content:center"><button class="ghost" data-act="go">Lancer le chrono (facultatif)</button></div></section>`}
-  h+=`<section>${vList(s)}</section>${traceCard(s)}<label for="s_notes">Notes de séance</label><textarea id="s_notes" placeholder="Conditions, forme, partenaire…">${esc(s.notes)}</textarea>${sessActions(s)}`;
+  h+=`<section>${vList(s)}</section>${pagesCard(s)}${traceCard(s)}<label for="s_notes">Notes de séance</label><textarea id="s_notes" placeholder="Conditions, forme, partenaire…">${esc(s.notes)}</textarea>${sessActions(s)}`;
   return h}
 
-function vHist(){if(ui.sel&&S.sessions[ui.sel]){const s=S.sessions[ui.sel];return`<button class="ghost" data-act="back">← Toutes les séances</button>${head(s)}${vList(s)}${traceCard(s)}<label for="s_notes">Notes de séance</label><textarea id="s_notes">${esc(s.notes)}</textarea>${sessActions(s)}`}
+function vHist(){if(ui.sel&&S.sessions[ui.sel]){const s=S.sessions[ui.sel];return`<button class="ghost" data-act="back">← Toutes les séances</button>${head(s)}${vList(s)}${pagesCard(s)}${traceCard(s)}<label for="s_notes">Notes de séance</label><textarea id="s_notes">${esc(s.notes)}</textarea>${sessActions(s)}`}
   const ss=sessions();if(!ss.length)return`<h2>Historique</h2><p class="small">Tes séances apparaîtront ici.</p>`;
   return`<h2>Historique</h2>${ss.map(s=>{const best=s.voies.filter(v=>OK(v.res)).map(v=>v.cot).sort((a,b)=>gv(b)-gv(a))[0];return`<button class="srow" data-act="opens" data-v="${s.id}"><span>${esc(s.lieu||'Sans lieu')}${s.fin?'':' · en cours'}<small>${s.type==='salle'?'Salle':'Falaise'} · ${fmtD(s.date)}</small></span><span style="text-align:right">${s.voies.length?s.voies.length+' voie'+(s.voies.length>1?'s':''):(s.duree?fmtH(s.duree*1e3):'–')}<small>${best?'max '+esc(best):''}</small></span></button>`}).join('')}`}
 
@@ -355,9 +385,9 @@ function vSalle(){return`<h2>Ma salle</h2><label for="c_salle">Nom de la salle</
   <label for="paste">Ou coller des données (copiées depuis la version Claude)</label><textarea id="paste" rows="3" placeholder="Colle ici"></textarea><button style="width:100%;margin-top:8px" data-act="pasteimp">Importer les données collées</button></section>`}
 
 function render(){const a=$('app');const y=scrollY;SATS={};
-  a.innerHTML=(ui.topo?vTopo():ui.view==='historique'?vHist():ui.view==='progres'?vProg():ui.view==='salle'?vSalle():vSeance())+(ui.confirm?`<div class="mask"><div class="card"><p>${esc(ui.confirm.msg)}</p><div class="row" style="justify-content:flex-end"><button data-act="no">Annuler</button><button class="danger" data-act="yes">Supprimer</button></div></div></div>`:'');
+  a.innerHTML=(ui.topo?vTopo():ui.view==='historique'?vHist():ui.view==='progres'?vProg():ui.view==='salle'?vSalle():vSeance())+(ui.pg?vPage():'')+(ui.confirm?`<div class="mask"><div class="card"><p>${esc(ui.confirm.msg)}</p><div class="row" style="justify-content:flex-end"><button data-act="no">Annuler</button><button class="danger" data-act="yes">Supprimer</button></div></div></div>`:'');
   for(const n of document.querySelectorAll('nav a'))n.classList.toggle('on',n.dataset.v===ui.view);
-  if(ui.topo)drawTopo();else{if(ui.view==='progres')drawChart();drawTrace();}drawSats();tick();scrollTo(0,y)}
+  if(ui.topo)drawTopo();else{if(ui.view==='progres')drawChart();drawTrace();}drawSats();loadPages();document.body.style.overflow=ui.pg?'hidden':'';tick();scrollTo(0,y)}
 
 let ro=null;
 function drawChart(){const s=$('chart');if(!s)return;const vs=allV(ui.filt);
@@ -403,7 +433,7 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'copy':{const txt=strava(S.sessions[v]);ui.copyTxt=null;navigator.clipboard.writeText(txt).then(()=>toast('Copié : colle-le dans la description Strava')).catch(()=>{ui.copyTxt=txt;render()});return}
   case'opens':ui.sel=v;ui.edit=null;scrollTo(0,0);break;
   case'back':ui.sel=null;ui.edit=null;break;
-  case'dels':ui.confirm={msg:'Supprimer définitivement cette séance et ses voies ?',do:()=>{delete S.sessions[v];saveLocal();ui.sel=null}};break;
+  case'dels':ui.confirm={msg:'Supprimer définitivement cette séance, ses voies et ses pages de topo ?',do:()=>{for(const p of S.sessions[v].pages||[])IDB.del('img:'+p.id);delete S.sessions[v];saveLocal();ui.sel=null}};break;
   case'deltrace':{const ss=S.sessions[v];delete ss.trace;saveS(ss);break}
   case'filt':ui.filt=v;break;
   case'addmur':{const n=Math.max(0,...S.cfg.murs.map(m=>parseInt(m.num)||0))+1,last=S.cfg.murs[S.cfg.murs.length-1];S.cfg.murs.push({id:uid(),num:String(n),secteur:last?last.secteur:'',voies:[]});}saveCfg();break;
@@ -429,6 +459,12 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'tpsave':tpSave();return;
   case'backup':backup();return;
   case'pasteimp':{const t=$('paste').value.trim();if(t)restore(new Blob([t]));else toast('Rien à importer');return}
+  case'pgopen':ui.pg={s:b.dataset.s,i:+v,z:false};break;
+  case'pgclose':ui.pg=null;break;
+  case'pgzoom':ui.pg.z=!ui.pg.z;break;
+  case'pgnav':ui.pg.i+=+v;ui.pg.z=false;break;
+  case'pgdel':ui.confirm={msg:'Retirer cette page du topo de la séance ?',do:()=>{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i];ss.pages.splice(ui.pg.i,1);IDB.del('img:'+p.id);saveS(ss);if(!ss.pages.length)ui.pg=null;else ui.pg.i=Math.min(ui.pg.i,ss.pages.length-1)}};break;
+  case'tppage':{const d=IMG[v];if(!d)break;loadImg(d.img).then(im=>{const ed=ui.topo.ed;ed.src=toCanvas(im,1800);const W=ed.src.width,H=ed.src.height;ed.C=[[W*.3,H*.2],[W*.7,H*.2],[W*.7,H*.8],[W*.3,H*.8]];ed.w=null;ed.step='corners';render()});return}
   case'yes':{const c=ui.confirm;ui.confirm=null;c&&c.do();break}
   case'no':ui.confirm=null;break;
   }render()}
@@ -445,12 +481,13 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='e_cot')render();
   else if(t.id==='gpxin')loadGpx(t.files[0]);
   else if(t.id==='tpfile')tpFile(t.files[0]);
+  else if(t.id==='pgfile')addPages([...t.files]);
   else if(t.id==='restore')restore(t.files[0]);
   else if(t.id==='s_strava'){const s=ui.view==='historique'?S.sessions[ui.sel]:cur(),id=stravaId(t.value);if(s){if(id)s.strava=+id;else delete s.strava;saveS(s);if(t.value&&!id)toast('Lien Strava non reconnu');render()}}});
 document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();loadGpx(e.dataTransfer.files[0])}});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);ui.view=V.includes(h)?h:'seance';ui.edit=null;ui.topo=null;ui.confirm=null;if(ui.view!=='historique')ui.sel=null;scrollTo(0,0);render()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);ui.view=V.includes(h)?h:'seance';ui.edit=null;ui.topo=null;ui.pg=null;ui.confirm=null;if(ui.view!=='historique')ui.sel=null;scrollTo(0,0);render()});
 async function backup(){const ks=(await IDB.keys()).filter(k=>String(k).startsWith('img:')),img={};for(const k of ks)img[k.slice(4)]=await IDB.get(k);
   const data={app:'carnet-de-grimpe',version:1,date:new Date().toISOString(),sessions:S.sessions,cfg:S.cfg,topos:TP,images:img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='grimpe-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();

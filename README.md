@@ -1,6 +1,6 @@
 # Carnet de grimpe
 
-Carnet d'escalade pour téléphone : séances en salle et en falaise, voies et résultats (pas topé, topé, enchaîné, flash, à vue), progression, fréquence cardiaque de la montre (fichier GPX de Strava) et topos redressés.
+Carnet d'escalade pour téléphone : séances en salle et en falaise, voies et résultats (pas topé, topé, enchaîné, flash, à vue), progression, fréquence cardiaque et vue satellite à partir du GPX de la montre, topos redressés et pages de topo numérisé (images ou PDF).
 
 Les données restent sur le téléphone (stockage du navigateur). Ce dépôt ne contient que le code de l'appli, jamais les données.
 
@@ -33,3 +33,4 @@ python3 -m http.server 8000   # puis http://localhost:8000
 | `manifest.webmanifest` | Installation sur l'écran d'accueil |
 | `fonts/` | Polices Barlow et Barlow Condensed (licence SIL OFL) |
 | `icons/` | Icônes de l'appli |
+| `lib/` | pdf.js 4.10 (Mozilla, licence Apache 2.0), chargé seulement pour importer un topo en PDF |
