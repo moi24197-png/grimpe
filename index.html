@@ -91,6 +91,7 @@ nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
 .live{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--rock);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px}.live b{font:700 20px/1.1 'Barlow Condensed',sans-serif;display:block}.live .small{color:#cfd6da}.lstat{display:flex;gap:12px;font-size:13px;white-space:nowrap}.lstat b{font-size:20px;display:inline;margin-right:2px}
 .steps{display:flex;flex-direction:column;gap:8px}.step{background:var(--card);border-radius:12px}.stepb{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:12px;font-weight:500}.stepb small{display:block;color:var(--mut);font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sdot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}.sdot.ok{background:var(--acc);border-color:var(--acc)}.stepc{padding:0 12px 14px}
 @media(max-width:380px){.lstat{gap:8px}}
+.rchips{display:flex;flex-wrap:wrap;gap:6px;max-height:212px;overflow-y:auto;padding:2px}.rchips .chip{min-height:40px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><h1>Carnet de grimpe</h1><span id="st">Chargement…</span></header>
@@ -322,14 +323,14 @@ async function addPages(files){const s=curS();if(!s||!files.length)return;s.page
       ui.pick={s:s.id,name:f.name.replace(/\.pdf$/i,''),n:PDFDOC.numPages,th:{},sel:[]};render();pickThumbs();return}
     const u=URL.createObjectURL(f),d=await imgDoc(u);URL.revokeObjectURL(u);const id=uid();await IDB.set('img:'+id,d);IMG[id]=d;s.pages.push({id,name:f.name.replace(/\.[a-z0-9]+$/i,'')||'Photo'});n++
   }catch(e){toast('Fichier illisible : '+f.name)}}
-  saveS(s);toast(n+' page'+(n>1?'s':'')+' ajoutée'+(n>1?'s':''));render()}
+  saveS(s);toast(n+' page'+(n>1?'s':'')+' ajoutée'+(n>1?'s':''));render();if(n&&!s.fin)buildCatalog(s,true)}
 async function pickThumbs(){const P=ui.pick;for(let k=1;k<=P.n;k++){if(ui.pick!==P)return;if(P.th[k])continue;try{const{c}=await renderPdfPage(k,260);P.th[k]=c.toDataURL('image/jpeg',.7);const im=document.querySelector(`[data-pk="${k}"]`);if(im)im.src=P.th[k]}catch(e){}}}
 function vPick(){const P=ui.pick;let g='';for(let k=1;k<=P.n;k++){const on=P.sel.includes(k);g+=`<button class="th${on?' sel':''}" data-act="pkpg" data-v="${k}" aria-pressed="${on}"><img data-pk="${k}" ${P.th[k]?`src="${P.th[k]}"`:''} alt="Page ${k}"><span>${on?'✓ ':''}Page ${k}</span></button>`}
   return`<div class="pgv"><div class="pgbar"><button data-act="pickcancel">Annuler</button><span class="small">${esc(P.name)} · ${P.n} pages · touche celles à garder</span></div><div class="pgimg" style="padding:10px;background:var(--bg)"><div class="thumbs">${g}</div></div>
   <div class="pgbar"><button class="big" style="margin:0" data-act="pickok" ${P.sel.length?'':'disabled'}>Importer ${P.sel.length||''} page${P.sel.length>1?'s':''}</button></div></div>`}
 async function pickImport(){const P=ui.pick,s=S.sessions[P.s];if(!s)return;const sel=P.sel.slice().sort((a,b)=>a-b);ui.pick=null;render();s.pages=s.pages||[];
   for(const k of sel){toast('Import de la page '+k+'…');const{c,pg}=await renderPdfPage(k,1800),d=await imgDoc(c.toDataURL('image/png')),id=uid();await IDB.set('img:'+id,d);IMG[id]=d;s.pages.push({id,name:P.name+' p.'+k,text:await pdfText(pg)})}
-  PDFDOC=null;saveS(s);toast(sel.length+' page'+(sel.length>1?'s':'')+' importée'+(sel.length>1?'s':''));render()}
+  PDFDOC=null;saveS(s);toast(sel.length+' page'+(sel.length>1?'s':'')+' importée'+(sel.length>1?'s':''));render();if(!s.fin)buildCatalog(s,true)}
 /* lecture du texte (PDF ou photo) et remplissage des voies */
 let TESS=null;
 async function ocr(id){const d=IMG[id]||await getPitch(id);if(!d)return'';
@@ -351,7 +352,7 @@ async function fillFromTopo(s){const P=s.pages||[];if(!P.length){toast('Ajoute d
   saveS(s);toast(V.length?`${found} voie${found>1?'s':''} sur ${V.length} trouvée${found>1?'s':''} dans le topo`:'Aucun nom de voie à chercher');render()}
 function pagesCard(s,bare){const P=s.pages||[],auto=s.voies.some(v=>v.infoAuto)||P.some(p=>p.ocr);
   return`${bare?'':'<section class="card"><h2>Topo de la séance</h2>'}${P.length?`<div class="thumbs">${P.map((p,i)=>`<button class="th" data-act="pgopen" data-v="${i}" data-s="${s.id}" aria-label="Ouvrir ${esc(p.name)}">${IMG[p.id]?`<img src="${esc(IMG[p.id].img)}" alt="">`:'<span class="small">…</span>'}<span>${esc(p.name)}</span></button>`).join('')}</div>
-    <button style="width:100%;margin-top:10px" data-act="fill" data-v="${s.id}">Remplir les voies depuis le topo</button><p class="small" style="margin:4px 0 0">Lit le texte des pages (photo : lecture automatique, peut prendre une minute), cherche le nom de chaque voie de la séance et copie sa description dans la voie. Les infos que tu as modifiées à la main ne sont pas remplacées.</p>${auto?`<button class="ghost danger" data-act="clearfill" data-v="${s.id}">Effacer le remplissage automatique</button>`:''}`:'<p class="small">Ajoute les pages utiles du topo du site : photo de la falaise avec le tracé des voies, description des voies… Tu pourras y découper le schéma d\'une voie pour son topo, et remplir les voies avec leur description.</p>'}
+    <button style="width:100%;margin-top:10px" data-act="fill" data-v="${s.id}">Remplir les voies depuis le topo</button><p class="small" style="margin:4px 0 0">Lit le texte des pages (photo : lecture automatique, peut prendre une minute), cherche le nom de chaque voie de la séance et copie sa description dans la voie. Les infos que tu as modifiées à la main ne sont pas remplacées.</p>${auto?`<button class="ghost danger" data-act="clearfill" data-v="${s.id}">Effacer le remplissage automatique</button>`:''}`+catalogList(s):'<p class="small">Ajoute les pages utiles du topo du site : photo de la falaise avec le tracé des voies, description des voies… Tu pourras y découper le schéma d\'une voie pour son topo, et remplir les voies avec leur description.</p>'}
   <div class="row2" style="margin-top:10px"><label class="drop" style="margin:0"><input type="file" id="pgcam" accept="image/*" capture="environment">Prendre une photo du topo</label><label class="drop" style="margin:0"><input type="file" id="pgfile" accept="image/*,application/pdf,.pdf" multiple>Ajouter un PDF ou des images</label></div>${bare?'':'</section>'}`}
 function vPage(){const s=S.sessions[ui.pg.s],P=(s&&s.pages)||[],i=ui.pg.i,p=P[i];if(!p){ui.pg=null;return''}const d=IMG[p.id];
   return`<div class="pgv"><div class="pgbar"><button data-act="pgclose">← Fermer</button><span class="small">${i+1} / ${P.length} · ${esc(p.name)}</span><button data-act="pgzoom">${ui.pg.z?'Ajuster':'Zoom'}</button></div>
@@ -373,6 +374,42 @@ async function faceHeading(m){if(!m||!m.pos||m.heading!=null||m._hd)return;m._hd
     let b=1;for(let k=2;k<9;k++)if(z[k]>z[b])b=k;m.heading=A[b-1];m.ground=Math.round(z[0]);m.slope=Math.round(z[b]-z[0]);saveTopo(m);if(ui.topo&&ui.topo.key===m.key&&!ui.topo.ed)render()}
   catch(e){m._hd=0}}
 function geUrl(m){const[la,lo]=m.pos,h=m.heading??0;return`https://earth.google.com/web/@${la.toFixed(6)},${lo.toFixed(6)},${(m.ground||0)+15}a,160d,35y,${h}h,78t,0r`}
+
+
+/* ---------- topo du site : liste des voies ---------- */
+const siteKey=l=>slug(l)||'sans-lieu';
+const siteOf=s=>s&&s.lieu&&S.cfg.sites?S.cfg.sites[siteKey(s.lieu)]:null;
+const GRX=/\b([3-9][abcABC]\+?)(?:\s*[\/\-]\s*[3-9][abcABC]?\+?)?(?=\W|$)/;
+function parseRoutes(text){const out=[];let sec='';
+  for(let l of String(text||'').split(/\n+/)){l=l.replace(/\s+/g,' ').trim();if(!l)continue;
+    const ms=l.match(/^\s*(?:secteur|sector)\s*[:\-–]?\s*(.{2,40})$/i);if(ms&&!GRX.test(l)){sec=ms[1].replace(/[\s\.:]+$/,'').trim();continue}
+    const g=l.match(GRX);if(!g)continue;let name=l.slice(0,g.index).replace(/^\s*\d{1,3}\s*(?:bis)?\s*[\.\)\-–:]?\s*/i,'').replace(/[\s\.\-–:,]+$/,'').trim();
+    if(name.length<2||name.length>45||!/[a-zà-ÿ]/i.test(name)||/^(secteur|longueur|l\d|hauteur|cotation)\b/i.test(name))continue;
+    out.push({secteur:sec,nom:name,cot:g[1].toLowerCase(),info:l})}
+  return out}
+let catBusy=false;
+async function buildCatalog(s,quiet){if(!s||s.type!=='falaise'||catBusy)return;const P=s.pages||[];if(!P.length)return;catBusy=true;
+  try{for(const p of P)if(!p.text){toast('Lecture du topo : '+p.name+'… (environ 1 min)');try{p.text=await ocr(p.id);p.ocr=true}catch(e){p.text=''}}
+    const found=P.flatMap(p=>parseRoutes(p.text));S.cfg.sites=S.cfg.sites||{};const k=siteKey(s.lieu),site=S.cfg.sites[k]||{lieu:s.lieu,routes:[],pages:[]};
+    let add=0;for(const r of found)if(!site.routes.some(x=>nrm(x.nom)===nrm(r.nom))){site.routes.push({id:uid(),...r});add++}
+    for(const p of P)if(!site.pages.includes(p.id))site.pages.push(p.id);
+    S.cfg.sites[k]=site;saveS(s);saveCfg();if(!quiet||add)toast(found.length?`${site.routes.length} voie${site.routes.length>1?'s':''} du topo prête${site.routes.length>1?'s':''} pour la saisie`:'Aucune voie reconnue dans le topo (essaie une photo plus nette)')}
+  finally{catBusy=false;render()}}
+function imgUsed(id,exceptS){for(const x of Object.values(S.sessions))if(x.id!==exceptS&&(x.pages||[]).some(p=>p.id===id))return true;return Object.values(S.cfg.sites||{}).some(t=>(t.pages||[]).includes(id))}
+function onbCard(s){const site=siteOf(s),n=site?site.routes.length:0,P=s.pages||[];
+  if(s.type!=='falaise'||s.onbDone||(P.length&&n))return'';
+  return`<section class="card" style="border:2px solid var(--acc)"><h2>Topo du site</h2>${site&&site.pages.length&&!P.length?`<p>Tu as déjà un topo pour ${esc(s.lieu)} : ${n} voie${n>1?'s':''} connue${n>1?'s':''}.</p><button class="big" style="margin-top:6px" data-act="reusetopo">Reprendre ce topo</button>`:`<p class="small">Photographie le topo (ou ajoute le PDF) : l'appli y lit les noms et cotations des voies, et tu n'auras plus qu'à les toucher pendant la séance.</p>`}
+  ${P.length&&!n?`<p class="small">${catBusy?'Lecture du topo en cours…':'Aucune voie reconnue pour l\'instant. Tu peux ajouter une autre page, ou passer.'}</p>`:''}
+  <div class="row2" style="margin-top:10px"><label class="drop" style="margin:0"><input type="file" id="pgcam" accept="image/*" capture="environment">Prendre une photo du topo</label><label class="drop" style="margin:0"><input type="file" id="pgfile" accept="image/*,application/pdf,.pdf" multiple>Ajouter un PDF ou des images</label></div>
+  <div class="row" style="justify-content:center"><button class="ghost" data-act="onbskip">Passer : je n'ai pas de topo</button></div></section>`}
+function routeChips(s,d){const site=siteOf(s);if(!site||!site.routes.length)return'';const ds=nrm(d.secteur);
+  let R0=site.routes.filter(r=>ds&&nrm(r.secteur)===ds);const sameSec=R0.length>0;if(!sameSec)R0=site.routes;
+  const done=new Set(s.voies.map(v=>nrm(v.nom)));const secs=[...new Set(site.routes.map(r=>r.secteur).filter(Boolean))];
+  return`<label>Voies du topo${sameSec?' · '+esc(d.secteur):''} <span class="small">(${R0.length})</span></label>${!sameSec&&secs.length>1?`<div class="row" style="margin-bottom:6px">${secs.map(x=>`<button class="chip" data-act="rsec" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+  <div class="rchips">${R0.slice(0,60).map(r=>`<button class="chip${nrm(d.nom)===nrm(r.nom)?' on':''}" data-act="rt" data-v="${r.id}"><b class="cot">${esc(r.cot)}</b> ${esc(r.nom)}${done.has(nrm(r.nom))?' ✓':''}</button>`).join('')}</div>`}
+function catalogList(s){const site=siteOf(s);if(!site||!site.routes.length||s.type!=='falaise')return'';
+  return`<details style="margin-top:12px"><summary><b>Voies reconnues dans le topo (${site.routes.length})</b></summary><ul class="list">${site.routes.map(r=>`<li class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:6px 0"><span><b class="cot">${esc(r.cot)}</b> ${esc(r.nom)}${r.secteur?` <span class="small">· ${esc(r.secteur)}</span>`:''}</span><button class="ghost danger" data-act="rdel" data-v="${r.id}" aria-label="Retirer ${esc(r.nom)}">×</button></li>`).join('')}</ul>
+  <div class="row"><button data-act="rebuild" data-v="${s.id}">Relire le topo</button><button class="ghost danger" data-act="rclear" data-v="${s.id}">Vider la liste</button></div></details>`}
 
 /* ---------- vues ---------- */
 const gOpts=sel=>G.map(g=>`<option${g===sel?' selected':''}>${g}</option>`).join('');
@@ -407,18 +444,18 @@ function vBilan(s,back){const st=stats(s),P=s.pages||[],desc=s.voies.filter(v=>v
 function vSeance(){const s=cur();
   if(!s){const lieu=ui.newLieu??(ui.newType==='salle'?S.cfg.salle:'');const nS=Object.keys(S.sessions).length,old=!S.lastBackup||Date.now()-Date.parse(S.lastBackup)>30*DAY;const rem=nS>3&&old?`<p class="small" style="margin-bottom:12px">Pense à <a href="#salle">télécharger une sauvegarde</a> (onglet Ma salle) : ${S.lastBackup?'la dernière date de plus de 30 jours':'tu n\'en as encore aucune'}.</p>`:'';
     return rem+`<section class="card"><h2>Nouvelle séance</h2><div class="seg"><button data-act="ntype" data-v="salle" class="${ui.newType==='salle'?'on':''}">Salle</button><button data-act="ntype" data-v="falaise" class="${ui.newType==='falaise'?'on':''}">Falaise</button></div><label for="n_lieu">Lieu</label><input id="n_lieu" value="${esc(lieu)}" placeholder="${ui.newType==='salle'?'Nom de la salle':'ex. Mont Coudon'}"><button class="big" data-act="start">Commencer</button></section>${sessions()[0]?`<p class="small">Dernière séance : ${esc(sessions()[0].lieu)}, ${fmtD(sessions()[0].date)}.</p>`:''}`}
-  let h=liveHead(s);
+  let h=liveHead(s)+onbCard(s);
   if(s.enCours){const v=s.enCours,pr=tries(s.lieu,v.nom);
     h+=`<section class="card climb"><p class="cname">${v.couleur?`<span class="dot" style="background:${hexOf(v.couleur)}"></span> `:''}${esc(v.nom||'Voie')} · ${esc(v.cot)}${v.secteur?' · '+esc(v.secteur):''}</p><div class="timer" id="timer">0:00</div><p class="hint">${pr.length?`Déjà essayée ${pr.length} fois : ni flash ni à vue possible`:'Première fois sur cette voie'}</p>${resBtns('res')}<div class="row" style="justify-content:center"><button class="ghost" data-act="cancel">Annuler cette voie</button></div></section>`}
   else{const d=ui.draft,sal=s.type==='salle',mur=S.cfg.murs.find(m=>m.id===d.mur);
-    const secs=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.secteur).map(v=>v.secteur))],noms=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.nom).map(v=>v.nom))];
+    const secs=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.secteur).map(v=>v.secteur))],noms=[...new Set([...allV().filter(v=>v.lieu===s.lieu&&v.nom).map(v=>v.nom),...((siteOf(s)||{}).routes||[]).map(r=>r.nom)])];
     h+=`<section class="card"><h2>${s.voies.length?'Voie suivante':'Première voie'}</h2>`;
     if(sal){const bySec=new Map();for(const m of murs()){const k=m.secteur||'';if(!bySec.has(k))bySec.set(k,[]);bySec.get(k).push(m)}
     h+=S.cfg.murs.length?[...bySec].map(([k,ms])=>`<label>${k?esc(k):'Murs'}</label><div class="row">${ms.map(m=>`<button class="chip${d.mur===m.id?' on':''}" data-act="mur" data-v="${m.id}">Mur ${esc(m.num)}</button>`).join('')}</div>`).join(''):`<div class="row2"><div><label for="d_secteur">Secteur</label><input id="d_secteur" list="l_sec" value="${esc(d.secteur)}"><datalist id="l_sec">${secs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_murnum">N° du mur</label><input id="d_murnum" inputmode="numeric" value="${esc(d.murNum)}"></div></div><p class="small">Astuce : enregistre tes murs et leurs voies dans « Ma salle » pour choisir la voie en un geste.</p>`;
       if(mur)h+=`<label>Voie</label><div class="row">${mur.voies.map(v=>`<button class="chip${d.couleur===v.couleur&&d.cot===v.cot?' on':''}" data-act="pick" data-v="${v.id}"><span class="dot" style="background:${hexOf(v.couleur)}"></span>${esc(v.couleur)} ${esc(v.cot)}</button>`).join('')||'<span class="small">Aucune voie sur ce mur.</span>'}</div>`}
     else{const sous=[...new Set(allV().filter(v=>v.lieu===s.lieu&&v.sous&&(!d.secteur||v.secteur===d.secteur)).map(v=>v.sous))];
       h+=`<div class="row2"><div><label for="d_secteur">Secteur</label><input id="d_secteur" list="l_sec" value="${esc(d.secteur)}" placeholder="ex. Pouce"><datalist id="l_sec">${secs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_sous">Sous-secteur</label><input id="d_sous" list="l_sous" value="${esc(d.sous)}" placeholder="facultatif"><datalist id="l_sous">${sous.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div></div><p class="small" style="margin:4px 0 0">Restent en place pour les voies suivantes ; change-les quand tu changes de secteur.</p>`}
-    h+=`<div class="row2"><div><label for="d_nom">${sal?'Voie (couleur ou nom)':'Voie'}</label><input id="d_nom" list="l_nom" value="${esc(d.nom)}"><datalist id="l_nom">${noms.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_cot">Cotation</label><select id="d_cot">${gOpts(d.cot)}</select></div></div>
+    if(!sal)h+=routeChips(s,d);h+=`<div class="row2"><div><label for="d_nom">${sal?'Voie (couleur ou nom)':'Voie'}</label><input id="d_nom" list="l_nom" value="${esc(d.nom)}"><datalist id="l_nom">${noms.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div><div><label for="d_cot">Cotation</label><select id="d_cot">${gOpts(d.cot)}</select></div></div>
       <div class="seg" style="margin-top:10px"><button data-act="moul" data-v="0" class="${d.moul?'':'on'}">En tête</button><button data-act="moul" data-v="1" class="${d.moul?'on':''}">Moulinette</button></div>
       <label>Résultat : touche pour ajouter la voie</label>${resBtns('resdirect')}${(()=>{const lv=ui.last&&ui.last.s===s.id&&s.voies.find(x=>x.id===ui.last.v);return lv?`<div class="last"><span class="small">Ajoutée : ${esc(lv.nom||'Sans nom')} ${esc(lv.cot)}</span><button data-act="topov" data-v="${lv.id}" data-s="${s.id}">Ajouter une photo</button></div>`:''})()}<div class="row" style="justify-content:center"><button class="ghost" data-act="go">Lancer le chrono (facultatif)</button></div></section>`}
   h+=`<section>${vList(s)}</section>
@@ -478,6 +515,7 @@ function findV(sid,vid){const s=S.sessions[sid];return s&&s.voies.find(v=>v.id==
 
 function addVoie(k,chrono){const s=cur(),d=ui.draft;const mur=S.cfg.murs.find(m=>m.id===d.mur);
   const v=chrono?s.enCours:{id:uid(),...secOf(s,d),nom:d.nom.trim(),couleur:d.couleur,cot:d.cot,moul:d.moul,t0:null,t1:null,note:''};
+  if(!chrono&&!v.info){const r=((siteOf(s)||{}).routes||[]).find(x=>nrm(x.nom)===nrm(v.nom));if(r&&v.nom){v.info=r.info;v.infoAuto=true}}
   v.res=k;ui.last={s:s.id,v:v.id};v.tS=Date.now();if(chrono)v.t1=v.tS;s.voies.push(v);s.enCours=null;d.nom='';d.couleur='';saveS(s);toast(R(k).l+' · '+(v.nom||v.cot));render()}
 
 function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
@@ -502,7 +540,7 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'copy':{const txt=strava(S.sessions[v]);ui.copyTxt=null;navigator.clipboard.writeText(txt).then(()=>toast('Copié : colle-le dans la description Strava')).catch(()=>{ui.copyTxt=txt;render()});return}
   case'opens':ui.sel=v;ui.edit=null;ui.acc=null;scrollTo(0,0);break;
   case'back':ui.sel=null;ui.edit=null;break;
-  case'dels':ui.confirm={msg:'Supprimer définitivement cette séance, ses voies et ses pages de topo ?',do:()=>{for(const p of S.sessions[v].pages||[])IDB.del('img:'+p.id);delete S.sessions[v];saveLocal();ui.sel=null}};break;
+  case'dels':ui.confirm={msg:'Supprimer définitivement cette séance, ses voies et ses pages de topo ?',do:()=>{for(const p of S.sessions[v].pages||[])if(!imgUsed(p.id,v))IDB.del('img:'+p.id);delete S.sessions[v];saveLocal();ui.sel=null}};break;
   case'deltrace':{const ss=S.sessions[v];delete ss.trace;saveS(ss);break}
   case'filt':ui.filt=v;break;
   case'addmur':{const n=Math.max(0,...S.cfg.murs.map(m=>parseInt(m.num)||0))+1,last=S.cfg.murs[S.cfg.murs.length-1];S.cfg.murs.push({id:uid(),num:String(n),secteur:last?last.secteur:'',voies:[]});}saveCfg();break;
@@ -538,6 +576,14 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'pgnav':ui.pg.i+=+v;ui.pg.z=false;break;
   case'pgdel':ui.confirm={msg:'Retirer cette page du topo de la séance ?',do:()=>{const ss=S.sessions[ui.pg.s],p=ss.pages[ui.pg.i];ss.pages.splice(ui.pg.i,1);IDB.del('img:'+p.id);saveS(ss);if(!ss.pages.length)ui.pg=null;else ui.pg.i=Math.min(ui.pg.i,ss.pages.length-1)}};break;
   case'tppage':{const d=IMG[v];if(!d)break;loadImg(d.img).then(im=>{const ed=ui.topo.ed;ed.src=toCanvas(im,1800);const W=ed.src.width,H=ed.src.height;ed.C=[[W*.3,H*.2],[W*.7,H*.2],[W*.7,H*.8],[W*.3,H*.8]];ed.w=null;ed.step='corners';render()});return}
+  case'onbskip':s.onbDone=true;saveS(s);break;
+  case'reusetopo':{const site=siteOf(s);s.pages=s.pages||[];for(const id of site.pages)if(!s.pages.some(p=>p.id===id))s.pages.push({id,name:'Topo '+s.lieu});
+    for(const x of Object.values(S.sessions))for(const p of x.pages||[]){const q=s.pages.find(y=>y.id===p.id);if(q){q.name=p.name;if(p.text){q.text=p.text;q.ocr=p.ocr}}}saveS(s);toast('Topo repris');break}
+  case'rt':{const r=((siteOf(s)||{}).routes||[]).find(x=>x.id===v);if(r){ui.draft.nom=r.nom;ui.draft.cot=G.includes(r.cot)?r.cot:ui.draft.cot;if(r.secteur)ui.draft.secteur=r.secteur}break}
+  case'rsec':ui.draft.secteur=v;break;
+  case'rdel':{const ss=curS(),site=siteOf(ss);if(site){site.routes=site.routes.filter(r=>r.id!==v);saveCfg()}break}
+  case'rebuild':buildCatalog(S.sessions[v]);return;
+  case'rclear':ui.confirm={msg:'Vider la liste des voies reconnues pour ce lieu ? (Les pages du topo sont gardées.)',ok:'Vider',do:()=>{const site=siteOf(S.sessions[v]);if(site){site.routes=[];saveCfg()}}};break;
   case'yes':{const c=ui.confirm;ui.confirm=null;c&&c.do();break}
   case'no':ui.confirm=null;break;
   }render()}
