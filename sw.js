@@ -2,7 +2,7 @@
 // Il ne voit ni ne stocke aucune donnée du carnet (elles restent dans le stockage du téléphone).
 // À chaque modification des fichiers, augmenter VERSION pour que le téléphone récupère la mise à jour.
 
-const VERSION = "grimpe-v1.8.1";
+const VERSION = "grimpe-v1.8.2";
 const FILES = [
   "./",
   "index.html",

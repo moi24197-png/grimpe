@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 header{background:var(--rock);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font:700 27px/1.05 'Barlow Condensed',sans-serif;margin:0}
 h2{font:700 23px/1.1 'Barlow Condensed',sans-serif;margin:0 0 12px}
-h3{font:600 18px/1.2 'Barlow Condensed',sans-serif;margin:16px 0 6px;color:var(--mut)}
+h3{font:600 18px/1.2 'Barlow Condensed',sans-serif;margin:16px 0 6px;color:var(--mut)}h4.sous{font:600 15px/1.2 'Barlow Condensed',sans-serif;margin:10px 0 4px 2px;padding-left:8px;border-left:3px solid var(--line);color:var(--mut)}
 #st{font-size:13px;opacity:.85;white-space:nowrap}
 main{max-width:640px;margin:0 auto;padding:16px max(4vw,16px)}
 .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px}
@@ -94,7 +94,7 @@ nav a.on{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
 .rchips{display:flex;flex-wrap:wrap;gap:6px;max-height:212px;overflow-y:auto;padding:2px}.rchips .chip{min-height:40px;font-weight:500}
 .tstrip{background:var(--card);border-radius:12px;padding:8px 10px 10px;margin-bottom:14px}.tsh{display:flex;align-items:center;gap:8px}.tsh .small{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsh .ghost{min-height:36px;padding:4px 0;white-space:nowrap}.tsr{display:flex;gap:8px;overflow-x:auto;padding-top:4px}.tth{flex:none;width:64px;height:84px;padding:0;border-radius:6px;overflow:hidden}.tth img{width:100%;height:100%;object-fit:cover;display:block}
 .rl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 36px;gap:6px;align-items:center;padding:4px 0;border:0}.rl select,.rl input{min-height:40px;padding:6px 8px}
-.sbanner{margin:0 0 12px}.sbanner .sat{height:170px;margin-top:0;border-radius:14px}.cover{display:block;width:100%;height:190px;object-fit:cover;border-radius:14px;background:var(--line)}.sbtn{margin-top:6px}.sbtn .chip{border:1px solid var(--line);color:inherit;text-decoration:none;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
+.sbanner{margin:0 0 12px}.sbanner .sat{height:170px;margin-top:0;border-radius:14px}.cover{display:block;width:100%;height:190px;object-fit:cover;border-radius:14px;background:var(--line)}.sbtn{margin-top:6px}.scap{display:flex;align-items:center;gap:8px;margin:8px 2px 0;font-weight:600;font-size:17px}.scap .small{font-weight:400}.scap button{margin-left:auto;min-height:36px;padding:4px 10px}.secform{margin-top:6px}.sbtn .chip{border:1px solid var(--line);color:inherit;text-decoration:none;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><h1>Carnet de grimpe</h1><span id="st">Chargement…</span></header>
@@ -144,6 +144,8 @@ const fmtH=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+'\u00a0
 const score=v=>gv(v.cot)?gv(v.cot)+R(v.res).b-(v.moul?1:0):null;
 function allV(f){const o=[];for(const s of sessions()){if(f&&f!=='tout'&&s.type!==f)continue;for(const v of s.voies)o.push({...v,t:v.t1||Date.parse(s.date),type:s.type,lieu:s.lieu})}return o}
 function idx(at,vs){const w=vs.filter(v=>v.t<=at&&v.t>at-30*DAY).map(score).filter(x=>x!==null).sort((a,b)=>b-a).slice(0,5);return w.length?w.reduce((a,b)=>a+b,0)/w.length:null}
+function nest(s){const m=new Map();for(const v of s.voies){const sec=(v.secteur||'').trim()||(s.type==='salle'?'Salle':'Sans secteur'),so=(v.sous||'').trim();if(!m.has(sec))m.set(sec,new Map());const n=m.get(sec);if(!n.has(so))n.set(so,[]);n.get(so).push(v)}
+  for(const n of m.values()){const e=n.get('');if(e){n.delete('');const r=[['',e],...n];n.clear();for(const[k,v]of r)n.set(k,v)}}return m}
 function groups(s){const m=new Map();for(const v of s.voies){const k=[v.secteur,v.sous].filter(Boolean).join(' › ')||(s.type==='salle'?'Salle':'Sans secteur');if(!m.has(k))m.set(k,[]);m.get(k).push(v)}return[...m]}
 function strava(s){const o=[];if(s.notes)o.push(s.notes,'');
   for(const[sec,vs]of groups(s)){o.push(/^Mur /.test(sec)||sec==='Salle'?sec:'Secteur : '+sec);
@@ -217,6 +219,9 @@ let TP={};const IMG={};
 const slug=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const tkey=(s,v)=>([s.lieu,v.secteur,v.sous,v.nom||(v.couleur+'-'+v.cot)].map(slug).join('~').slice(0,180))||'sans-nom';
 function saveTopo(m){m.upd=Date.now();TP[m.key]=m;IDB.set('TP',TP)}
+/* la photo d'une voie suit la voie quand on change son nom, son secteur ou son sous-secteur */
+function keepTopo(s,x,apply){const o=tkey(s,x);apply();const n=tkey(s,x);if(o===n||!TP[o]||TP[n])return;TP[n]={...TP[o],key:n};
+  if(!Object.values(S.sessions).some(ss=>ss.voies.some(v=>tkey(ss,v)===o)))delete TP[o];IDB.set('TP',TP)}
 async function getPitch(id){if(IMG[id])return IMG[id];const d=await IDB.get('img:'+id);if(d)IMG[id]=d;return d}
 async function putPitch(id,doc){IMG[id]=doc;if(!await IDB.set('img:'+id,doc))toast("Photo gardée seulement jusqu'à la fermeture de l'appli")}
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
@@ -506,12 +511,17 @@ function parsePos(v){v=String(v||'');let m=v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
   if(!m)return null;const la=+m[1].replace(',','.'),lo=+m[2].replace(',','.');return Math.abs(la)<=90&&Math.abs(lo)<=180?[la,lo]:null}
 function sitePos(s,sec){const t=siteOf(s);if(!t)return null;return(sec&&t.secteurs&&t.secteurs[sec]&&t.secteurs[sec].pos)||t.pos||null}
 function ensureSite(s){S.cfg.sites=S.cfg.sites||{};const k=siteKey(s.lieu);return S.cfg.sites[k]||(S.cfg.sites[k]={lieu:s.lieu,routes:[],pages:[]})}
+function secCombos(s){const m=new Map();for(const v of s.voies){const k=[v.secteur,v.sous].map(x=>(x||'').trim());if(!k[0])continue;const j=k.filter(Boolean).join(' › ');m.set(j,(m.get(j)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1])}
+function secCap(s){if(s.type!=='falaise'||!s.fin||!s.voies.length)return'';const C=secCombos(s),none=s.voies.filter(v=>!(v.secteur||'').trim()).length;
+  if(ui.secEd){const one=C.length===1&&!none,v0=one?s.voies[0]:{};return`<div class="secform"><div class="row2"><div><label for="b_sec">Secteur</label><input id="b_sec" value="${esc(v0.secteur||'')}" placeholder="ex. Compet'"></div><div><label for="b_sous">Sous-secteur</label><input id="b_sous" value="${esc(v0.sous||'')}" placeholder="facultatif"></div></div><p class="small" style="margin:4px 0">${C.length>1||(C.length&&none)?`S'applique aux ${none} voie${none>1?'s':''} sans secteur.`:'S\'applique à toutes les voies de la séance.'}</p><div class="row" style="justify-content:flex-end"><button class="ghost" data-act="secEd">Annuler</button><button data-act="secok">Enregistrer</button></div></div>`}
+  const N=[...nest(s)].filter(([k])=>k!=='Sans secteur'),txt=N.length?N.map(([sec,n])=>{const so=[...n.keys()].filter(Boolean);return esc(sec)+(so.length?` <span class="small">› ${so.map(esc).join(', ')}</span>`:'')}).join(' · ')+(none?` <span class="small">+ ${none} sans secteur</span>`:''):'<span class="small">Secteur non renseigné</span>';
+  return`<div class="scap"><span>${txt}</span>${C.length>1&&!none?'':`<button class="ghost" data-act="secEd">${C.length?'Modifier':'Renseigner'}</button>`}</div>`}
 function siteBanner(s){if(s.type!=='falaise'||!s.lieu)return'';const t=siteOf(s),pos=t&&t.pos;
   const editor=`<label for="sitepos" class="small" style="margin-top:6px">Position de la falaise (coordonnées du topo, ou lien Google Maps)</label><input id="sitepos" inputmode="decimal" value="${pos?pos[0].toFixed(5)+', '+pos[1].toFixed(5):''}" placeholder="ex. 43.22165, 5.40923">`;
-  if(!t||(!pos&&!t.cover))return ui.posEd||(s.pages||[]).length||s.fin?`<section class="card" style="padding:12px 14px">${editor}<p class="small" style="margin:4px 0 0">Elle permet d'afficher la vue satellite et d'ouvrir Google Earth face à la paroi.</p></section>`:'';
+  if(!t||(!pos&&!t.cover))return ui.posEd||(s.pages||[]).length||s.fin?`<section class="card" style="padding:12px 14px">${secCap(s)?secCap(s).replace('class="scap"','class="scap" style="margin:0 0 8px"'):''}${editor}<p class="small" style="margin:4px 0 0">Elle permet d'afficher la vue satellite et d'ouvrir Google Earth face à la paroi.</p></section>`:'';
   if(t.cover&&!IMG[t.cover])getPitch(t.cover).then(d=>{if(d)render()});
   const pic=t.cover?(IMG[t.cover]?`<img class="cover" src="${esc(IMG[t.cover].img)}" alt="Falaise de ${esc(s.lieu)}">`:'<div class="cover"></div>'):(pos?satHtml('sat-site-'+s.id,{line:[],pins:[{la:pos[0],lo:pos[1],k:''}]}):'');
-  return`<section class="sbanner">${pic}<div class="row sbtn">${pos?`<a class="chip" href="${esc(geUrl(t))}" target="_blank" rel="noopener">Google Earth ↗</a>`:''}<label class="chip"><input type="file" id="coverin" accept="image/*" hidden>${t.cover?'Changer la photo':'Mettre une photo de la falaise'}</label>${t.cover&&pos?`<button class="chip" data-act="coverdel">Vue satellite</button>`:''}<button class="chip" data-act="posed">${pos?'Position':'Situer'}</button></div>
+  return`<section class="sbanner">${pic}${secCap(s)}<div class="row sbtn">${pos?`<a class="chip" href="${esc(geUrl(t))}" target="_blank" rel="noopener">Google Earth ↗</a>`:''}<label class="chip"><input type="file" id="coverin" accept="image/*" hidden>${t.cover?'Changer la photo':'Mettre une photo de la falaise'}</label>${t.cover&&pos?`<button class="chip" data-act="coverdel">Vue satellite</button>`:''}<button class="chip" data-act="posed">${pos?'Position':'Situer'}</button></div>
   ${ui.posEd?editor+(t.posSrc==='topo'?'<p class="small" style="margin:4px 0 0">Lue sur le topo : vérifie-la.</p>':''):''}
   ${!t.cover&&pos&&!ui.posEd?'<p class="small" style="margin:4px 2px 0">Ouvre Google Earth (vue tournée vers la paroi), fais une capture d\'écran, puis « Mettre une photo de la falaise ». Elle restera pour ce lieu.</p>':''}</section>`}
 async function setCover(f){const s=curS();if(!s||!f)return;try{const u=URL.createObjectURL(f),d=await imgDoc(u);URL.revokeObjectURL(u);const id=uid();await IDB.set('img:'+id,d);IMG[id]=d;const t=ensureSite(s);t.cover=id;saveCfg();toast('Photo d\'en-tête enregistrée pour '+s.lieu);render()}catch(e){toast('Image illisible')}}
@@ -521,7 +531,8 @@ const gOpts=sel=>G.map(g=>`<option${g===sel?' selected':''}>${g}</option>`).join
 const badge=k=>`<span class="badge" style="background:${R(k).c}">${R(k).l}</span>`;
 const resBtns=(act,on)=>`<div class="res">${RES.map(r=>`<button data-act="${act}" data-v="${r.k}" class="${on===r.k?'on':''}" style="background:${r.c}">${r.l}</button>`).join('')}</div>`;
 function vList(s){if(!s.voies.length)return`<p class="small">Aucune voie pour l'instant.</p>`;const em=effMap(s);
-  return groups(s).map(([sec,vs])=>`<h3>${esc(sec)}</h3><ul class="list">${vs.map(v=>`<li><div class="vl"><button class="vrow" data-act="editv" data-v="${v.id}" data-s="${s.id}"><span class="cot">${esc(v.cot||'–')}</span><span>${v.couleur?`<span class="dot" style="background:${hexOf(v.couleur)};vertical-align:-2px;margin-right:6px"></span>`:''}${esc(v.nom||'Sans nom')}${v.moul?'<span class="mo">moulinette</span>':''}${v.info?`<span class="info">${esc(v.info)}</span>`:''}</span>${badge(v.res)}<span class="dur">${em[v.id]?'♥ ≈ '+em[v.id].max:v.t0&&v.t1?fmtT(v.t1-v.t0):''}</span></button><button class="cam${(TP[tkey(s,v)]||{pitches:[]}).pitches.length?' on':''}" data-act="topov" data-v="${v.id}" data-s="${s.id}" aria-label="Photos et topo de la voie"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>${ui.edit===v.id?editPanel(s,v):''}</li>`).join('')}</ul>`).join('')}
+  const row=v=>`<li><div class="vl"><button class="vrow" data-act="editv" data-v="${v.id}" data-s="${s.id}"><span class="cot">${esc(v.cot||'–')}</span><span>${v.couleur?`<span class="dot" style="background:${hexOf(v.couleur)};vertical-align:-2px;margin-right:6px"></span>`:''}${esc(v.nom||'Sans nom')}${v.moul?'<span class="mo">moulinette</span>':''}${v.info?`<span class="info">${esc(v.info)}</span>`:''}</span>${badge(v.res)}<span class="dur">${em[v.id]?'♥ ≈ '+em[v.id].max:v.t0&&v.t1?fmtT(v.t1-v.t0):''}</span></button><button class="cam${(TP[tkey(s,v)]||{pitches:[]}).pitches.length?' on':''}" data-act="topov" data-v="${v.id}" data-s="${s.id}" aria-label="Photos et topo de la voie"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>${ui.edit===v.id?editPanel(s,v):''}</li>`;
+  return[...nest(s)].map(([sec,n])=>`<h3>${esc(sec)}</h3>${[...n].map(([so,vs])=>`${so?`<h4 class="sous">${esc(so)}</h4>`:''}<ul class="list">${vs.map(row).join('')}</ul>`).join('')}`).join('')}
 function photoPrev(s,v){const tp=TP[tkey(s,v)],P=tp&&tp.pitches||[];if(!P.length)return'';let h='<div class="vph">';
   for(let i=P.length-1;i>=0;i--){const p=P[i],d=IMG[p.id];h+=`${P.length>1?`<div class="plab"><span>L${i+1}${p.cot?' · '+esc(p.cot):''}${p.h?' · '+esc(p.h)+' m':''}</span></div>`:''}<div class="tp" role="button" tabindex="0" data-act="topo" aria-label="Ouvrir le topo de la voie">${d?`<img src="${esc(d.img)}" alt="Photo de ${esc(v.nom||'la voie')}${P.length>1?', longueur '+(i+1):''}">${lineSvg(d.line,d.ar,+p.h,i+1,i===P.length-1&&P.length>1)}`:'<p class="small" style="padding:40px 0;text-align:center">Chargement de la photo…</p>'}</div>`}
   return h+'<p class="small" style="margin:0;text-align:center">Touche la photo pour ouvrir le topo de la voie</p></div>'}
@@ -697,6 +708,9 @@ function act(a,v,b){const s=cur();ui.copyTxt=a==='copy'?ui.copyTxt:null;
   case'tppage':{const d=IMG[v];if(!d)break;loadImg(d.img).then(im=>{const ed=ui.topo.ed;ed.src=toCanvas(im,1800);const W=ed.src.width,H=ed.src.height;ed.C=[[W*.3,H*.2],[W*.7,H*.2],[W*.7,H*.8],[W*.3,H*.8]];ed.w=null;ed.step='corners';render()});return}
   case'tmode':{const cs=curS();const man=v==='manuel';cs.manual=man;S.cfg.topoMode=man?'manuel':'auto';saveCfg();saveS(cs);if(!man&&(cs.pages||[]).length&&!(siteOf(cs)||{routes:[]}).routes.length){buildCatalog(cs);return}break}
   case'posed':ui.posEd=!ui.posEd;break;
+  case'secEd':ui.secEd=!ui.secEd;break;
+  case'secok':{const ss=ui.view==='historique'?S.sessions[ui.sel]:cur();if(!ss)break;const sec=$('b_sec').value.trim(),sous=$('b_sous').value.trim();const C=secCombos(ss),none=ss.voies.filter(x=>!(x.secteur||'').trim()).length,all=!(C.length>1||(C.length&&none));
+    for(const x of ss.voies)if(all||!(x.secteur||'').trim())keepTopo(ss,x,()=>{x.secteur=sec;x.sous=sous});ui.secEd=false;saveS(ss);toast(sec?'Secteur enregistré':'Secteur retiré');break}
   case'coverdel':{const t=siteOf(curS());if(t){delete t.cover;saveCfg()}break}
   case'onbskip':s.onbDone=true;saveS(s);break;
   case'reusetopo':{const site=siteOf(s);s.pages=s.pages||[];for(const id of site.pages)if(!s.pages.some(p=>p.id===id))s.pages.push({id,name:'Topo '+s.lieu});
@@ -729,7 +743,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
   else if(t.classList.contains('m_num')||t.classList.contains('m_sec')){const m=S.cfg.murs.find(m=>m.id===t.dataset.m);if(m){m[t.classList.contains('m_num')?'num':'secteur']=t.value;saveCfg()}}
   else if(id==='ed_h'||id==='ed_w'){const ed=ui.topo&&ui.topo.ed;if(ed)ed[id==='ed_h'?'h':'w']=t.value.replace(',','.')}
   else if(id==='ed_cot'){const ed=ui.topo&&ui.topo.ed;if(ed)ed.cot=t.value}
-  else if(id.startsWith('e_')){const x=findV(edS,ui.edit);if(x){if(id==='e_info')x.infoAuto=false;x[{e_nom:'nom',e_cot:'cot',e_sec:'secteur',e_sous:'sous',e_note:'note',e_info:'info'}[id]]=t.value;saveS(S.sessions[edS])}}});
+  else if(id.startsWith('e_')){const x=findV(edS,ui.edit);if(x){if(id==='e_info')x.infoAuto=false;keepTopo(S.sessions[edS],x,()=>{x[{e_nom:'nom',e_cot:'cot',e_sec:'secteur',e_sous:'sous',e_note:'note',e_info:'info'}[id]]=t.value});saveS(S.sessions[edS])}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='e_cot')render();
   else if(t.id==='gpxin')loadGpx(t.files[0]);
   else if(t.id==='tpfile')tpFile(t.files[0]);
